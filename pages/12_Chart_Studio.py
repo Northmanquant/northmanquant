@@ -262,7 +262,7 @@ iframe_html(
         symbol=f"{symbol.split('-')[0]}/USDT",
         zones=[], levels=levels,
         title=f"{symbol} · {venue} · {base_tf}",
-        dec=crypto_decimals(last_px), initial_bars=400),
+        dec=crypto_decimals(last_px), initial_bars=400, tvtheme=True),
     height=880,
 )
 

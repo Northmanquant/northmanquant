@@ -4339,7 +4339,7 @@ def main() -> None:
                 build_tv_chart_html(candles=_tfs[interval], tfs=_tfs, base_tf=interval,
                                     symbol=symbol, zones=_tv_zones, levels=_tv_levels,
                                     title=f"{symbol} · {interval}", dec=dec,
-                                    initial_bars=candle_count),
+                                    initial_bars=candle_count, tvtheme=True),
                 height=900, scrolling=False,
             )
             st.caption("💡 خطوطِ ورود/حدضرر/هدف از ستاپِ اعتبارسنجی‌شده می‌آیند (فقط وقتی ستاپ فعال باشد)؛ "

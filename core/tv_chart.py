@@ -447,24 +447,57 @@ function buildIdx(){ IDX = new Map(CAND().map((a,i)=>[a[0], i])); }
 
 /* ---------- ساخت چارت‌ها ---------------------------------------------- */
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+/* ---------- تمِ روشن/تیره — پیش‌فرضِ هر صفحه را پایتون می‌فرستد، انتخابِ کاربر
+   سراسری در localStorage ذخیره می‌شود (چارتِ خصوصی و استودیو: پیش‌فرضِ روشنِ TV) ---------- */
+const TH = (function(){
+  let lt = false;
+  try{ const v = localStorage.getItem('nqtv:theme');
+       lt = v ? v === 'light' : !!DATA.tvtheme; }
+  catch(e){ lt = !!DATA.tvtheme; }
+  if(lt) document.body.classList.add('light');
+  return { light: lt };
+})();
+function thCols(){ return TH.light?
+  { bg:'#f7f8fa', txt:'#131722', grid:'rgba(90,100,120,0.10)', brd:'rgba(90,100,120,0.25)',
+    brd2:'rgba(90,100,120,0.16)', wm:'rgba(19,23,34,0.05)', chl:'rgba(19,23,34,0.20)',
+    chb:'#e0e3eb' } :
+  { bg:'#0e1117', txt:'#b2b5be', grid:'rgba(148,163,184,0.07)', brd:'rgba(148,163,184,0.18)',
+    brd2:'rgba(148,163,184,0.14)', wm:'rgba(148,163,184,0.05)', chl:'rgba(148,163,184,0.45)',
+    chb:'#1f2a3d' }; }
+function applyTheme(lt){
+  TH.light = !!lt;
+  document.body.classList.toggle('light', TH.light);
+  try{ localStorage.setItem('nqtv:theme', TH.light? 'light':'dark'); }catch(e){}
+  const C = thCols();
+  if(chartMain) chartMain.applyOptions({
+    layout:{ background:{type:'solid', color:C.bg}, textColor:C.txt },
+    grid:{ vertLines:{color:C.grid}, horzLines:{color:C.grid} },
+    rightPriceScale:{ borderColor:C.brd }, timeScale:{ borderColor:C.brd },
+    watermark:{ color:C.wm } });
+  try{ rebuildMain(false); rebuildAllPanes(); drawVP(); }catch(e){}
+  if(gridOn) gridRefill();
+  const b = document.getElementById('btnTheme');
+  if(b) b.classList.toggle('active', TH.light);
+}
 function mkChart(el, opts){
+  const C = thCols();
   return LightweightCharts.createChart(el, Object.assign({
     autoSize: true,
-    layout: { background:{type:'solid', color:'#0e1117'}, textColor:'#b2b5be', fontFamily:MONO, fontSize:10 },
-    grid: { vertLines:{color:'rgba(148,163,184,0.07)'}, horzLines:{color:'rgba(148,163,184,0.07)'} },
-    rightPriceScale: { borderColor:'rgba(148,163,184,0.18)', entireTextOnly:true },
-    timeScale: { borderColor:'rgba(148,163,184,0.18)', timeVisible:true, secondsVisible:false, rightOffset:4 },
+    layout: { background:{type:'solid', color:C.bg}, textColor:C.txt, fontFamily:MONO, fontSize:10 },
+    grid: { vertLines:{color:C.grid}, horzLines:{color:C.grid} },
+    rightPriceScale: { borderColor:C.brd, entireTextOnly:true },
+    timeScale: { borderColor:C.brd, timeVisible:true, secondsVisible:false, rightOffset:4 },
     crosshair: {
       mode: LightweightCharts.CrosshairMode.Normal,
-      vertLine: { color:'rgba(148,163,184,0.45)', width:1, style:3, labelBackgroundColor:'#1f2a3d' },
-      horzLine: { color:'rgba(148,163,184,0.45)', width:1, style:3, labelBackgroundColor:'#1f2a3d' },
+      vertLine: { color:C.chl, width:1, style:3, labelBackgroundColor:C.chb },
+      horzLine: { color:C.chl, width:1, style:3, labelBackgroundColor:C.chb },
     },
     localization: { priceFormatter: p => fmtP(p) },
   }, opts||{}));
 }
 const chartMain = mkChart(document.getElementById('chart'), {
-  rightPriceScale: { borderColor:'rgba(148,163,184,0.18)', entireTextOnly:true, scaleMargins:{top:0.05,bottom:0.20} },
-  watermark: { visible:true, text:DATA.symbol, fontSize:40, color:'rgba(148,163,184,0.05)',
+  rightPriceScale: { borderColor:thCols().brd, entireTextOnly:true, scaleMargins:{top:0.05,bottom:0.20} },
+  watermark: { visible:true, text:DATA.symbol, fontSize:40, color:thCols().wm,
                fontFamily:MONO, fontStyle:'' },
 });
 chartMain._el = document.getElementById('chart');
@@ -802,7 +835,9 @@ function updatePaneLegends(time){
     el.innerHTML = PANE[k].def.t + ' · <b>' + ((K && i!=null)? paneLegendHTML(k,K,i) : '—') + '</b>';
   }
 }
-function updateTitle(){ ltitle.textContent = DATA.symbol + ' · ' + (TF_LBL[S.tf]||S.tf); }
+function updateTitle(){ ltitle.textContent = DATA.symbol + ' · ' + (TF_LBL[S.tf]||S.tf);
+  const bs = document.getElementById('btnSym');
+  if(bs) bs.textContent = DATA.symbol + ' ▾'; }
 
 /* ---------- همگام‌سازی کراس‌هیر و محور زمان ---------------------------- */
 const ALLCH = () => [chartMain].concat(Object.keys(PANE).map(k=>PANE[k].chart));
@@ -1576,6 +1611,30 @@ function setTool(t){
   const btn = document.getElementById('btnTools');
   btn.classList.toggle('active', t!=='cursor');
   document.getElementById('txtIn').classList.toggle('show', t==='text');
+  buildLRail();
+}
+/* ریلِ عمودیِ ابزارها — همان TOOLS منوی 📐 به‌شکلِ ستونیِ TV؛ واگرد/ازنو/پاک‌کردن پایینِ ریل */
+function buildLRail(){
+  const el = document.getElementById('lrail'); if(!el) return;
+  let h = '';
+  for(const t of TOOLS){
+    if(t[0]==='_g'){ h += '<div class="lr-sep"></div>'; continue; }
+    if(t[0]==='replay') continue;    /* دکمه‌ی خودش در تولبارِ بالا هست */
+    h += '<button class="lr-b'+(S.tool===t[0]?' active':'')+'" data-t="'+t[0]+'" title="'+t[2]+'">'+t[1]+'</button>';
+  }
+  h += '<div class="lr-sep"></div>'
+     + '<button class="lr-b" data-t="undo" title="واگرد آخرین (Ctrl+Z)">↩</button>'
+     + '<button class="lr-b" data-t="redo" title="ازنو (Ctrl+Y)">↪</button>'
+     + '<button class="lr-b" data-t="clear" title="پاک‌کردن همه‌ی رسم‌ها">🗑</button>';
+  el.innerHTML = h;
+  for(const b of el.querySelectorAll('.lr-b')) b.onclick = ()=>{
+    const t = b.dataset.t;
+    if(t==='undo') doUndo();
+    else if(t==='redo') doRedo();
+    else if(t==='clear') clearAll();
+    else { setTool(t); if(t==='erase') toast('روی رسم کلیک کن تا حذف شود — Esc برای خروج'); }
+    buildToolsMenu();
+  };
 }
 function closeMenus(){
   for(const id of ['menuInd','menuTools','menuType','menuTf'])
@@ -1741,6 +1800,31 @@ btnLive.onclick = ()=>{ S.live = !S.live;
   toast(S.live ? '🟢 داده‌ی زنده روشن شد — هر ۱۰ ثانیه' : 'داده‌ی زنده خاموش شد');
   if(S.live) livePoll(); };
 setInterval(livePoll, 10000);
+/* ---------- جعبه‌های زنده‌ی BUY/SELL (Bid/Ask از bookTicker) — سبکِ TV ----------
+   فقط برای نمادهای کریپتوی بایننس؛ فارکس/بورس/نمادِ سوییچ‌شده مخفی می‌شود.
+   کلیک روی هر جعبه = شروعِ ابزارِ پوزیشنِ همان سمت (سه‌کلیکی). */
+const baEl = document.getElementById('ba');
+function baFmt(v){ return v>=1000? v.toLocaleString('en-US',{maximumFractionDigits:1})
+  : v>=1?    v.toLocaleString('en-US',{maximumFractionDigits:3})
+  :          v.toLocaleString('en-US',{maximumFractionDigits:6}); }
+async function pollBA(){
+  const ok = !DATA.fx && SYM_NATIVE && /^[A-Z0-9]{2,15}$/.test(BIN_SYM());
+  if(!ok){ baEl.style.display='none'; return; }
+  const sym = BIN_SYM();
+  for(const h of LIVE_HOSTS){
+    try{ const r = await fetch(h+'/api/v3/ticker/bookTicker?symbol='+sym);
+      if(r.ok){ const j = await r.json();
+        const b = parseFloat(j.bidPrice), a = parseFloat(j.askPrice);
+        if(isFinite(b) && isFinite(a) && b>0 && a>0){
+          document.getElementById('baBid').textContent = baFmt(b);
+          document.getElementById('baAsk').textContent = baFmt(a);
+          baEl.style.display = 'flex'; return; } } }catch(e){}
+  }
+}
+document.getElementById('baBid').onclick = ()=>{ setTool('posS'); toast('ابزارِ پوزیشنِ فروش — سه کلیک: ورود، حدضرر، هدف'); };
+document.getElementById('baAsk').onclick = ()=>{ setTool('posL'); toast('ابزارِ پوزیشنِ خرید — سه کلیک: ورود، حدضرر، هدف'); };
+setInterval(pollBA, 10000);
+pollBA();
 setTimeout(livePoll, 2500);
 
 /* ---------- بازپخشِ کندل‌به‌کندل (Bar Replay — سبک تریدینگ‌ویو) -------------
@@ -1974,12 +2058,13 @@ function miniPx(px){ return px>=1000? px.toLocaleString('en-US',{maximumFraction
   : px>=1? px.toLocaleString('en-US',{maximumFractionDigits:3})
   : px.toLocaleString('en-US',{maximumFractionDigits:6}); }
 function mkMini(host){
+  const C = thCols();
   const ch = LightweightCharts.createChart(host, {
     autoSize:true,
-    layout:{background:{type:'solid',color:'#0e1117'},textColor:'#78849e',fontFamily:MONO,fontSize:9},
-    grid:{vertLines:{color:'rgba(148,163,184,0.05)'},horzLines:{color:'rgba(148,163,184,0.05)'}},
-    rightPriceScale:{borderColor:'rgba(148,163,184,0.14)'},
-    timeScale:{borderColor:'rgba(148,163,184,0.14)',timeVisible:true,secondsVisible:false,rightOffset:2,fixLeftEdge:true},
+    layout:{background:{type:'solid',color:C.bg},textColor:C.txt,fontFamily:MONO,fontSize:9},
+    grid:{vertLines:{color:C.grid},horzLines:{color:C.grid}},
+    rightPriceScale:{borderColor:C.brd2},
+    timeScale:{borderColor:C.brd2,timeVisible:true,secondsVisible:false,rightOffset:2,fixLeftEdge:true},
     watermark:{visible:true,fontSize:18,color:'rgba(148,163,184,0.08)',fontFamily:MONO,fontStyle:''},
   });
   const cs = ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',
@@ -2195,6 +2280,18 @@ buildTfBtns();
 updTfBtn();
 buildIndMenu();
 buildToolsMenu();
+buildLRail();
+/* سیم‌کشیِ دکمه‌های TV-مانندِ تولبار — نماد=واچ‌لیست · واگرد/ازنو · تم 🌓 */
+(function(){
+  const bs=document.getElementById('btnSym');
+  if(bs) bs.onclick = ()=>{ const w=document.getElementById('btnWl'); if(w) w.click(); };
+  const bu=document.getElementById('btnUndo');
+  if(bu) bu.onclick = ()=>doUndo();
+  const br=document.getElementById('btnRedo');
+  if(br) br.onclick = ()=>doRedo();
+  const bt=document.getElementById('btnTheme');
+  if(bt){ bt.onclick = ()=>applyTheme(!TH.light); bt.classList.toggle('active', TH.light); }
+})();
 document.getElementById('typeLbl').textContent = TYPE_LBL[S.type]||S.type;
 setTool('cursor');
 DRAWINGS = loadDraw().map(normDraw);
@@ -2595,85 +2692,114 @@ def _sync_cfg() -> Optional[Dict[str, str]]:
     return {"url": url, "key": key} if (url and key) else None
 
 _CSS = """
-html,body{margin:0;padding:0;background:#0e1117;height:100%;overflow:hidden;}
-#wrap{position:relative;width:100%;height:100%;direction:ltr;background:#0e1117;display:flex;flex-direction:column;}
+/* ---------- تم — متغیرها؛ body.light همان تمِ روشنِ TV است ---------- */
+:root{ --bg:#0e1117; --bg2:#0b0e14; --panel:#131722; --panel2:#1c2333; --dlg:#161b26;
+  --pop:#1f2a3d; --txt:#e2e8f0; --txt2:#b2b5be; --txt3:#8ea1c0; --txt4:#78849e;
+  --brd:rgba(148,163,184,0.14); --brd2:rgba(148,163,184,0.22); --hov:rgba(148,163,184,0.12);
+  --accent:#5b8def; --accent-bg:rgba(41,98,255,0.16);
+  --lgbg:rgba(14,17,23,0.82); --ghead:rgba(14,17,23,0.9); }
+body.light{ --bg:#f7f8fa; --bg2:#eef0f4; --panel:#ffffff; --panel2:#f0f3fa; --dlg:#ffffff;
+  --pop:#dbe2ee; --txt:#131722; --txt2:#2a2e39; --txt3:#4a4f5a; --txt4:#787b86;
+  --brd:rgba(90,100,120,0.20); --brd2:rgba(90,100,120,0.30); --hov:rgba(90,100,120,0.10);
+  --lgbg:rgba(255,255,255,0.88); --ghead:rgba(255,255,255,0.9); }
+html,body{margin:0;padding:0;background:var(--bg);height:100%;overflow:hidden;}
+#wrap{position:relative;width:100%;height:100%;direction:ltr;background:var(--bg);display:flex;flex-direction:column;}
 #toolbar{height:30px;min-height:30px;display:flex;align-items:center;gap:3px;padding:0 6px;
-  background:#131722;border-bottom:1px solid rgba(148,163,184,0.14);direction:rtl;
+  background:var(--panel);border-bottom:1px solid var(--brd);direction:rtl;
   overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}
 #toolbar::-webkit-scrollbar{display:none;}
-.tb-btn{all:unset;cursor:pointer;font:600 11px/1 ui-monospace,monospace;color:#b2b5be;
+.tb-btn{all:unset;cursor:pointer;font:600 11px/1 ui-monospace,monospace;color:var(--txt2);
   background:transparent;border-radius:6px;padding:5px 7px;white-space:nowrap;user-select:none;}
-.tb-btn:hover{background:rgba(148,163,184,0.12);color:#e2e8f0;}
-.tb-btn.active{color:#5b8def;background:rgba(41,98,255,0.16);}
+.tb-btn:hover{background:var(--hov);color:var(--txt);}
+.tb-btn.active{color:var(--accent);background:var(--accent-bg);}
 .tf{min-width:30px;text-align:center;}
-.tb-sep{width:1px;height:18px;background:rgba(148,163,184,0.22);flex:none;}
+#btnSym{font:700 12px/1 ui-monospace,monospace;color:var(--txt);letter-spacing:0.2px;}
+.tb-sep{width:1px;height:18px;background:var(--brd2);flex:none;}
 .tb-spacer{flex:1;}
-#txtIn{display:none;background:#0e1117;border:1px solid rgba(148,163,184,0.35);border-radius:6px;
-  color:#e2e8f0;font:11.5px Tahoma,sans-serif;padding:5px 8px;width:132px;direction:rtl;flex:none;}
+/* ---------- ریلِ ابزارهای چپ + ریلِ پنل‌های راست — چیدمانِ TV ---------- */
+#mid{flex:1;display:flex;min-width:0;min-height:0;}
+#lrail,#rrail{width:36px;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 0;overflow-y:auto;scrollbar-width:none;background:var(--panel);}
+#lrail{border-right:1px solid var(--brd);}
+#rrail{border-left:1px solid var(--brd);}
+#lrail::-webkit-scrollbar,#rrail::-webkit-scrollbar{display:none;}
+.lr-b{all:unset;cursor:pointer;width:30px;height:30px;flex:none;display:flex;align-items:center;
+  justify-content:center;border-radius:6px;font-size:13.5px;color:var(--txt2);user-select:none;}
+.lr-b:hover{background:var(--hov);color:var(--txt);}
+.lr-b.active{color:var(--accent);background:var(--accent-bg);}
+.lr-sep{width:22px;height:1px;background:var(--brd2);margin:3px 0;flex:none;}
+#txtIn{display:none;background:var(--bg);border:1px solid var(--brd2);border-radius:6px;
+  color:var(--txt);font:11.5px Tahoma,sans-serif;padding:5px 8px;width:132px;direction:rtl;flex:none;}
 #txtIn.show{display:inline-block;}
-#txtIn::placeholder{color:#78849e;}
-#panes{flex:1;position:relative;display:flex;flex-direction:column;min-height:0;}
+#txtIn::placeholder{color:var(--txt4);}
+#panes{flex:1;position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;}
 #mainPane{flex:1;position:relative;min-height:110px;}
 #chart{position:absolute;inset:0;}
-.subpane{position:relative;border-top:1px solid rgba(148,163,184,0.14);display:none;background:#0e1117;}
+.subpane{position:relative;border-top:1px solid var(--brd);display:none;background:var(--bg);}
 .subpane .pch{position:absolute;inset:0;}
 .sublegend{position:absolute;top:2px;right:8px;z-index:7;pointer-events:none;direction:rtl;
-  font:600 9.5px/1.5 ui-monospace,monospace;color:#8ea1c0;}
-.sublegend b{color:#cfd6e4;}
+  font:600 9.5px/1.5 ui-monospace,monospace;color:var(--txt3);}
+.sublegend b{color:var(--txt2);}
 #ovl{position:absolute;inset:0;z-index:5;pointer-events:none;}
 #ovl.armed{pointer-events:auto;cursor:crosshair;touch-action:none;}
 #legend{position:absolute;top:4px;left:6px;z-index:6;pointer-events:none;direction:ltr;
-  font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#b2b5be;
-  background:rgba(14,17,23,0.82);padding:2px 7px;border-radius:6px;
-  border:1px solid rgba(148,163,184,0.12);max-width:calc(100% - 96px);}
-#ltitle{color:#e2e8f0;font-weight:700;margin-right:6px;}
-#lbar .k{color:#78849e;margin:0 3px 0 8px;}
-#lbar b{font-weight:600;color:#e2e8f0;}
+  font:10px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--txt2);
+  background:var(--lgbg);padding:2px 7px;border-radius:6px;
+  border:1px solid var(--brd);max-width:calc(100% - 96px);}
+#ltitle{color:var(--txt);font-weight:700;margin-right:6px;}
+#lbar .k{color:var(--txt4);margin:0 3px 0 8px;}
+#lbar b{font-weight:600;color:var(--txt);}
 #lbar b.up{color:#26a69a;} #lbar b.dn{color:#ef5350;}
-#lbar .kt{color:#78849e;margin-left:10px;}
+#lbar .kt{color:var(--txt4);margin-left:10px;}
 #lind{display:flex;gap:10px;flex-wrap:wrap;}
 #lind .ik{font-weight:600;}
+/* جعبه‌های زنده‌ی BUY/SELL — زیرِ لجند، سبکِ TV (Bid/Ask از bookTicker) */
+#ba{position:absolute;top:32px;left:6px;z-index:6;display:none;gap:4px;direction:ltr;}
+#ba button{all:unset;cursor:pointer;font:800 10px/1 ui-monospace,monospace;color:#fff;
+  padding:4px 8px;border-radius:5px;letter-spacing:0.4px;}
+#baBid{background:#ef5350;} #baAsk{background:#26a69a;}
+#ba button:hover{filter:brightness(1.12);}
 #cdown{position:absolute;right:0;bottom:26px;z-index:8;pointer-events:auto;cursor:pointer;
-  direction:ltr;display:flex;gap:9px;align-items:center;background:rgba(31,42,61,0.95);
-  border:1px solid rgba(148,163,184,0.3);border-right:none;border-radius:8px 0 0 8px;
-  padding:4px 10px;font:700 11px/1.2 ui-monospace,monospace;color:#e2e8f0;}
-#cdown:hover{background:rgba(41,98,255,0.35);}
-.menu{position:absolute;top:34px;left:8px;z-index:40;background:#1c2333;
-  border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px;display:none;
+  direction:ltr;display:flex;gap:9px;align-items:center;background:var(--pop);
+  border:1px solid var(--brd2);border-right:none;border-radius:8px 0 0 8px;
+  padding:4px 10px;font:700 11px/1.2 ui-monospace,monospace;color:var(--txt);}
+#cdown:hover{background:var(--accent-bg);}
+.menu{position:absolute;top:34px;left:44px;z-index:40;background:var(--panel2);
+  border:1px solid var(--brd2);border-radius:10px;padding:6px;display:none;
   min-width:220px;box-shadow:0 10px 28px rgba(0,0,0,0.5);direction:rtl;max-height:72%;overflow-y:auto;}
 .menu.open{display:block;}
-.mgroup{font:600 10px/1.6 Tahoma,sans-serif;color:#78849e;padding:7px 9px 2px;letter-spacing:0.3px;}
+.mgroup{font:600 10px/1.6 Tahoma,sans-serif;color:var(--txt4);padding:7px 9px 2px;letter-spacing:0.3px;}
 .mi{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:6px;cursor:pointer;
-  color:#cfd6e4;font:12px/1.6 Tahoma,sans-serif;white-space:nowrap;}
-.mi:hover{background:rgba(148,163,184,0.1);}
-.mi.sel{color:#5b8def;background:rgba(41,98,255,0.12);}
+  color:var(--txt2);font:12px/1.6 Tahoma,sans-serif;white-space:nowrap;}
+.mi:hover{background:var(--hov);}
+.mi.sel{color:var(--accent);background:var(--accent-bg);}
 .mi .dot{width:9px;height:9px;border-radius:2px;flex:none;}
-.mi .chk{width:13px;height:13px;border:1.5px solid rgba(148,163,184,0.6);border-radius:3px;
-  flex:none;position:relative;font-size:10px;line-height:12px;text-align:center;color:#5b8def;}
+.mi .chk{width:13px;height:13px;border:1.5px solid var(--brd2);border-radius:3px;
+  flex:none;position:relative;font-size:10px;line-height:12px;text-align:center;color:var(--accent);}
 .mi .chk.on::after{content:'✓';}
 .mi .ti{width:16px;text-align:center;flex:none;}
-.msep{height:1px;background:rgba(148,163,184,0.16);margin:5px 4px;}
+.msep{height:1px;background:var(--brd);margin:5px 4px;}
 #toast{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;
-  background:rgba(31,42,61,0.95);color:#e2e8f0;font:12px/1.6 Tahoma,sans-serif;
-  padding:8px 14px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);
+  background:var(--pop);color:var(--txt);font:12px/1.6 Tahoma,sans-serif;
+  padding:8px 14px;border-radius:8px;border:1px solid var(--brd2);
   opacity:0;transition:opacity .25s;pointer-events:none;}
 #toast.show{opacity:1;}
 #bbar{height:24px;min-height:24px;display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:#131722;border-top:1px solid rgba(148,163,184,0.14);padding:0 8px;direction:ltr;overflow:hidden;}
+  background:var(--panel);border-top:1px solid var(--brd);padding:0 8px;direction:ltr;overflow:hidden;}
 #bbarRanges{display:flex;gap:1px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;}
 #bbarRanges::-webkit-scrollbar{display:none;}
-.bb-r{all:unset;cursor:pointer;font:700 10px/1 ui-monospace,monospace;color:#8ea1c0;
+.bb-r{all:unset;cursor:pointer;font:700 10px/1 ui-monospace,monospace;color:var(--txt3);
   padding:4px 7px;border-radius:5px;white-space:nowrap;}
-.bb-r:hover{background:rgba(148,163,184,0.12);color:#e2e8f0;}
+.bb-r:hover{background:var(--hov);color:var(--txt);}
 #bbarRight{display:flex;align-items:center;gap:7px;flex:none;}
-#clock{font:700 10.5px/1 ui-monospace,monospace;color:#e2e8f0;letter-spacing:0.4px;}
-#tzt{font:600 9px/1 ui-monospace,monospace;color:#78849e;}
+#clock{font:700 10.5px/1 ui-monospace,monospace;color:var(--txt);letter-spacing:0.4px;}
+#tzt{font:600 9px/1 ui-monospace,monospace;color:var(--txt4);}
 .bb-sell,.bb-buy{all:unset;cursor:pointer;font:800 9.5px/1 ui-monospace,monospace;color:#fff;
   padding:4px 9px;border-radius:5px;letter-spacing:0.5px;}
 .bb-sell{background:#ef5350;} .bb-sell:hover{background:#ff6b66;}
 .bb-buy{background:#26a69a;} .bb-buy:hover{background:#31c2b4;}
 #menuTf{min-width:270px;}
-.tfmi .tfl{font:700 11px/1 ui-monospace,monospace;min-width:36px;color:#e2e8f0;}
+.tfmi .tfl{font:700 11px/1 ui-monospace,monospace;min-width:36px;color:var(--txt);}
 .tfmi .lzi{color:#f59e0b;font-size:10px;font-weight:700;}
 a[href*="tradingview.com"]{opacity:0.28; filter:grayscale(1);}
 a[href*="tradingview.com"]:hover{opacity:0.7;}
@@ -2688,70 +2814,70 @@ a[href*="tradingview.com"]:hover{opacity:0.7;}
 @keyframes nqpulse{0%,100%{opacity:1}50%{opacity:.25}}
 #pdlgBk{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:398;}
 #pdlg{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:399;
-  background:#161b26;border:1px solid rgba(148,163,184,.3);border-radius:10px;padding:14px 16px;
-  width:min(420px,92vw);max-height:86vh;overflow:auto;color:#d1d5db;}
-.pd-t{font-size:13.5px;font-weight:700;margin-bottom:10px;color:#e5e7eb;}
+  background:var(--dlg);border:1px solid var(--brd2);border-radius:10px;padding:14px 16px;
+  width:min(420px,92vw);max-height:86vh;overflow:auto;color:var(--txt2);}
+.pd-t{font-size:13.5px;font-weight:700;margin-bottom:10px;color:var(--txt);}
 .pd-g{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;}
-.pd-g label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:#b2b5be;}
-.pd-g input{width:78px;background:#0e1117;border:1px solid rgba(148,163,184,.35);border-radius:6px;
-  color:#e5e7eb;padding:4px 6px;font-family:inherit;font-size:12px;}
-.pd-note{font-size:10.5px;color:#8ea1c0;margin-top:9px;line-height:1.7;}
+.pd-g label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--txt2);}
+.pd-g input{width:78px;background:var(--bg);border:1px solid var(--brd2);border-radius:6px;
+  color:var(--txt);padding:4px 6px;font-family:inherit;font-size:12px;}
+.pd-note{font-size:10.5px;color:var(--txt3);margin-top:9px;line-height:1.7;}
 .pd-b{display:flex;gap:8px;margin-top:10px;}
-.pd-b button{flex:1;padding:6px 0;border-radius:7px;border:1px solid rgba(148,163,184,.4);
-  background:#1f2a3d;color:#e5e7eb;cursor:pointer;font-family:inherit;font-size:12px;}
+.pd-b button{flex:1;padding:6px 0;border-radius:7px;border:1px solid var(--brd2);
+  background:var(--pop);color:var(--txt);cursor:pointer;font-family:inherit;font-size:12px;}
 .pd-b button#pdOk{background:#143d2e;border-color:#26a69a;color:#7ee2c3;}
 #rbar{display:none;position:fixed;bottom:34px;left:50%;transform:translateX(-50%);z-index:70;
-  align-items:center;gap:3px;background:rgba(28,35,51,0.97);border:1px solid rgba(148,163,184,0.35);
+  align-items:center;gap:3px;background:var(--panel2);border:1px solid var(--brd2);
   border-radius:10px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,0.5);direction:ltr;}
-#rbar button{all:unset;cursor:pointer;font:700 12px/1 ui-monospace,monospace;color:#e2e8f0;
+#rbar button{all:unset;cursor:pointer;font:700 12px/1 ui-monospace,monospace;color:var(--txt);
   padding:5px 9px;border-radius:6px;user-select:none;}
-#rbar button:hover{background:rgba(148,163,184,0.15);}
+#rbar button:hover{background:var(--hov);}
 #rbar button#rpExit{color:#ef5350;}
-#rpSpd{background:#0e1117;border:1px solid rgba(148,163,184,0.35);border-radius:6px;color:#e2e8f0;
+#rpSpd{background:var(--bg);border:1px solid var(--brd2);border-radius:6px;color:var(--txt);
   font:600 10.5px Tahoma,sans-serif;padding:3px 4px;cursor:pointer;}
-#rpPos{font:600 10.5px/1 ui-monospace,monospace;color:#8ea1c0;padding:0 6px;direction:rtl;white-space:nowrap;}
-#wl{display:none;position:absolute;top:34px;bottom:30px;left:0;width:212px;z-index:45;
-  flex-direction:column;background:#131722;border-right:1px solid rgba(148,163,184,0.18);
-  box-shadow:6px 0 18px rgba(0,0,0,0.35);}
+#rpPos{font:600 10.5px/1 ui-monospace,monospace;color:var(--txt3);padding:0 6px;direction:rtl;white-space:nowrap;}
+#wl{display:none;position:absolute;top:34px;bottom:30px;right:36px;width:212px;z-index:45;
+  flex-direction:column;background:var(--panel);border-left:1px solid var(--brd);
+  box-shadow:-6px 0 18px rgba(0,0,0,0.35);}
 #wlHead{display:flex;align-items:center;justify-content:space-between;padding:7px 10px 5px;
-  border-bottom:1px solid rgba(148,163,184,0.14);}
-#wlHead>span{font:700 11px Tahoma,sans-serif;color:#e2e8f0;}
-#wlBtns button{all:unset;cursor:pointer;color:#8ea1c0;font:700 12px/1 ui-monospace,monospace;
+  border-bottom:1px solid var(--brd);}
+#wlHead>span{font:700 11px Tahoma,sans-serif;color:var(--txt);}
+#wlBtns button{all:unset;cursor:pointer;color:var(--txt3);font:700 12px/1 ui-monospace,monospace;
   padding:2px 5px;border-radius:5px;}
-#wlBtns button:hover{background:rgba(148,163,184,0.12);color:#e2e8f0;}
-#wlSearch{padding:6px 8px;border-bottom:1px solid rgba(148,163,184,0.14);}
-#wlIn{width:100%;box-sizing:border-box;background:#0e1117;border:1px solid rgba(148,163,184,0.3);
-  border-radius:6px;color:#e2e8f0;font:11px Tahoma,sans-serif;padding:5px 7px;direction:rtl;}
-#wlIn::placeholder{color:#78849e;}
+#wlBtns button:hover{background:var(--hov);color:var(--txt);}
+#wlSearch{padding:6px 8px;border-bottom:1px solid var(--brd);}
+#wlIn{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--brd2);
+  border-radius:6px;color:var(--txt);font:11px Tahoma,sans-serif;padding:5px 7px;direction:rtl;}
+#wlIn::placeholder{color:var(--txt4);}
 #wlRows{flex:1;overflow-y:auto;direction:rtl;}
 .wl-r{display:flex;align-items:center;gap:7px;padding:7px 10px;cursor:pointer;
-  border-bottom:1px solid rgba(148,163,184,0.07);}
-.wl-r:hover{background:rgba(148,163,184,0.08);}
-.wl-r.wl0{background:rgba(41,98,255,0.10);}
-.wl-sym{flex:1;font:700 10.5px ui-monospace,monospace;color:#e2e8f0;white-space:nowrap;}
-.wl-sym i{font-style:normal;color:#78849e;font-weight:600;}
+  border-bottom:1px solid var(--brd);}
+.wl-r:hover{background:var(--hov);}
+.wl-r.wl0{background:var(--accent-bg);}
+.wl-sym{flex:1;font:700 10.5px ui-monospace,monospace;color:var(--txt);white-space:nowrap;}
+.wl-sym i{font-style:normal;color:var(--txt4);font-weight:600;}
 .wl-px{font:600 10.5px ui-monospace,monospace;}
 .wl-ch{font:700 9.5px ui-monospace,monospace;min-width:44px;text-align:left;}
 .wl-px.up,.wl-ch.up{color:#26a69a;}
 .wl-px.dn,.wl-ch.dn{color:#ef5350;}
-.wl-tag{font:700 9px Tahoma,sans-serif;color:#5b8def;background:rgba(41,98,255,0.15);
+.wl-tag{font:700 9px Tahoma,sans-serif;color:var(--accent);background:var(--accent-bg);
   border-radius:4px;padding:2px 5px;white-space:nowrap;}
-.wle{padding:12px 10px;font:11px/1.8 Tahoma,sans-serif;color:#8ea1c0;}
+.wle{padding:12px 10px;font:11px/1.8 Tahoma,sans-serif;color:var(--txt3);}
 #grid{display:none;position:absolute;inset:0;z-index:2;grid-template-columns:1fr 1fr;
-  grid-template-rows:1fr 1fr;gap:3px;padding:3px;background:#0b0e14;}
+  grid-template-rows:1fr 1fr;gap:3px;padding:3px;background:var(--bg2);}
 #grid.on{display:grid;}
-.gcell{position:relative;min-width:0;min-height:0;background:#0e1117;
-  border:1px solid rgba(148,163,184,0.10);border-radius:8px;overflow:hidden;}
+.gcell{position:relative;min-width:0;min-height:0;background:var(--bg);
+  border:1px solid var(--brd);border-radius:8px;overflow:hidden;}
 .gholder{position:absolute;inset:0;}
 .ghead{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:5px;
   padding:4px 7px;pointer-events:none;direction:rtl;
-  background:linear-gradient(180deg,rgba(14,17,23,0.9),rgba(14,17,23,0));}
-.ghead .gbtn,.ghead .gtf{pointer-events:auto;all:unset;cursor:pointer;color:#8ea1c0;
+  background:linear-gradient(180deg,var(--ghead),rgba(0,0,0,0));}
+.ghead .gbtn,.ghead .gtf{pointer-events:auto;all:unset;cursor:pointer;color:var(--txt3);
   font:700 10px/1 ui-monospace,monospace;padding:3px 6px;border-radius:5px;
-  background:rgba(19,23,34,0.85);border:1px solid rgba(148,163,184,0.18);}
-.ghead .gbtn:hover,.ghead .gtf:hover{color:#e2e8f0;background:rgba(41,98,255,0.25);}
-.gsym{font:700 10.5px ui-monospace,monospace;color:#e2e8f0;white-space:nowrap;}
-.gsym i{font-style:normal;color:#78849e;}
+  background:var(--panel);border:1px solid var(--brd);}
+.ghead .gbtn:hover,.ghead .gtf:hover{color:var(--txt);background:var(--accent-bg);}
+.gsym{font:700 10.5px ui-monospace,monospace;color:var(--txt);white-space:nowrap;}
+.gsym i{font-style:normal;color:var(--txt4);}
 .gpx{font:700 10px ui-monospace,monospace;white-space:nowrap;}
 .gpx.up{color:#26a69a;} .gpx.dn{color:#ef5350;}
 .gerr{font:11px/1.6 Tahoma,sans-serif;color:#ef5350;padding:0 4px;}
@@ -2765,7 +2891,8 @@ a[href*="tradingview.com"]:hover{opacity:0.7;}
   box-shadow:0 2px 8px rgba(0,0,0,0.45);user-select:none;}
 #selX:hover{background:#ff6b66;}
 @media (max-width:700px){ .tb-label{display:none;} .menu{min-width:190px;} #tzt{display:none;}
-  .bb-sell,.bb-buy{padding:3px 6px;} #clock{font-size:10px;} #wl{width:168px;}
+  .bb-sell,.bb-buy{padding:3px 6px;} #clock{font-size:10px;} #wl{width:168px;right:0;}
+  #lrail,#rrail{display:none;} #ba{top:28px;}
   #grid{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);} }
 """
 
@@ -2774,13 +2901,15 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
                         base_tf: str, symbol: str, zones: List[Dict[str, Any]],
                         levels: List[Dict[str, Any]], title: str, dec: int,
                         initial_bars: int = 160, fx: bool = False,
-                        sync: Any = "auto") -> str:
+                        tvtheme: bool = False, sync: Any = "auto") -> str:
     """HTML خودکفای چارت TV کامل.
     candles:  [t_s, o, h, l, c, v]  (t ثانیه · NaN قبلاً None شده)
     tfs:      {tf_key: candles} — تا ۲۶ تایم‌فریم برای سوئیچر (بومی + تجمیعی سرور، ثانیه‌ای مرورگر)
     zones:    {t0,top,bottom,kind,tag} — فقط برای تایم‌فریم پایه
     levels:   {price,name,color,dash} — فقط برای تایم‌فریم پایه
     fx:       True = نماد فارکس — گروه «ثانیه‌های Binance» از منو حذف و حجم پیش‌فرض خاموش می‌شود
+    tvtheme:  True = پیش‌فرضِ تمِ روشن (TV-مانند) برای این صفحه؛ انتخابِ کاربر در
+              nqtv:theme سراسری ذخیره می‌شود و بر پیش‌فرض مقدم است
     """
     if base_tf not in tfs:
         tfs = {base_tf: candles}
@@ -2802,7 +2931,7 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
     data = json.dumps({"candles": candles, "tfs": tfs, "base_tf": base_tf,
                        "symbol": symbol, "levels": levels, "dec": dec,
                        "title": title, "initial_bars": int(initial_bars),
-                       "fx": bool(fx)},
+                       "fx": bool(fx), "tvtheme": bool(tvtheme)},
                       ensure_ascii=False, allow_nan=False)
     zones_js = json.dumps(zones, ensure_ascii=False, allow_nan=False)
     js = (_MAIN_JS
@@ -2816,30 +2945,27 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
         "<style>" + _CSS + "</style></head><body>"
         '<div id="wrap">'
         '<div id="toolbar">'
-        '<button class="tb-btn tf" id="btnTfAll" title="همه‌ی بازه‌ها — سبک تریدینگ‌ویو">▾</button>'
+        '<button class="tb-btn" id="btnSym" title="نماد — باز کردن واچ‌لیست و سوییچِ سریع (سبکِ TV)"></button>'
         '<span class="tb-sep"></span>'
+        '<button class="tb-btn tf" id="btnTfAll" title="همه‌ی بازه‌ها — سبک تریدینگ‌ویو">▾</button>'
         '<div id="tfBtns" style="display:flex;gap:2px;"></div>'
         '<button class="tb-btn" id="btnType">🕯 <span class="tb-label" id="typeLbl">کندل</span> ▾</button>'
         '<button class="tb-btn" id="btnInd">ƒ<span class="tb-label"> اندیکاتورها</span> ▾</button>'
         '<button class="tb-btn" id="btnTools">📐<span class="tb-label"> ابزارها</span> ▾</button>'
-        '<button class="tb-btn" id="btnWl" title="واچ‌لیست — قیمتِ زنده، ۲۴h و سوییچِ فوریِ نماد (Binance)">☰</button>'
-        '<button class="tb-btn" id="btnGrid" title="چیدمانِ چندچارتی ۲×۲ — چارتِ اصلی + ۳ نمادِ واچ‌لیست، زنده">▦</button>'
+        '<span class="tb-sep"></span>'
+        '<button class="tb-btn" id="btnUndo" title="واگرد آخرین رسم (Ctrl+Z)">↩</button>'
+        '<button class="tb-btn" id="btnRedo" title="ازنو (Ctrl+Y)">↪</button>'
         '<button class="tb-btn live" id="btnLive" title="داده‌ی زنده — آخرین کندل هر ۱۰ ثانیه از صرافی به‌روز می‌شود">زنده</button>'
         '<button class="tb-btn" id="btnLog" title="مقیاس لگاریتمی">log</button>'
         '<button class="tb-btn" id="btnPct" title="مقیاسِ درصدی — نسبت به اولین قیمتِ بازه">٪</button>'
-        '<button class="tb-btn" id="btnGear" title="پارامترِ اندیکاتورها (EMA، RSI، BB، MACD، ATR، CCI)">⚙</button>'
+        '<span class="tb-sep"></span>'
         '<button class="tb-btn" id="btnReplay" title="بازپخش کندل‌به‌کندل — بعد از کلیک، روی کندلِ شروع بزن (Bar Replay)">⏪</button>'
-        '<input id="txtIn" placeholder="متن یادداشت…">'
-        '<div class="tb-spacer"></div>'
-        + '<button class="tb-btn" id="btnAlert" title="هشدار قیمتی — از منوی ابزارها؛ کلیک روی خط = حذف">🔔</button>'
-        + sync_chip +
         '<button class="tb-btn" id="btnLeg" title="لجند">ℹ</button>'
         '<button class="tb-btn" id="btnZin" title="بزرگ‌نمایی — کندلِ بزرگ‌تر (+ یا چرخِ ماوس به جلو)">＋</button>'
         '<button class="tb-btn" id="btnZout" title="کوچک‌نمایی — کندلِ کوچک‌تر (− یا چرخِ ماوس به عقب)">－</button>'
         '<button class="tb-btn" id="btnFit" title="بازنشانی نما">⤢</button>'
         '<button class="tb-btn" id="btnNow" title="پرش به کندل آخر">▶▏</button>'
-        '<button class="tb-btn" id="btnFull" title="تمام‌صفحه">⛶</button>'
-        '<button class="tb-btn" id="btnShot" title="دانلود اسکرین‌شات PNG">📷</button>'
+        '<input id="txtIn" placeholder="متن یادداشت…">'
         '</div>'
         '<div id="pdlgBk"></div>'
         '<div id="pdlg" dir="rtl">'
@@ -2871,18 +2997,33 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
         '</select>'
         '<span id="rpPos">—</span>'
         '</div>'
+        '<div id="mid">'
+        '<div id="lrail"></div>'
         '<div id="panes">'
         '<div id="mainPane">'
         '<div id="chart"></div>'
         '<canvas id="ovl"></canvas>'
         '<button id="selX" title="حذف این رسم">✕</button>'
         '<div id="legend"><span id="ltitle"></span><span id="lbar"></span><div id="lind"></div></div>'
+        '<div id="ba"><button id="baBid" title="Bid — بهترین قیمتِ خریدِ بازار؛ کلیک: ابزارِ پوزیشنِ فروش">—</button>'
+        '<button id="baAsk" title="Ask — بهترین قیمتِ فروشِ بازار؛ کلیک: ابزارِ پوزیشنِ خرید">—</button></div>'
         '<div id="cdown"></div>'
         '</div>'
         '<div id="grid">'
         '<div class="gcell"></div>'
         '<div class="gcell"></div>'
         '<div class="gcell"></div>'
+        '</div>'
+        '</div>'
+        '<div id="rrail">'
+        '<button class="lr-b" id="btnWl" title="واچ‌لیست — قیمتِ زنده، ۲۴h و سوییچِ فوریِ نماد (Binance)">☰</button>'
+        '<button class="lr-b" id="btnAlert" title="هشدار قیمتی — از منوی ابزارها؛ کلیک روی خط = حذف">🔔</button>'
+        + sync_chip +
+        '<button class="lr-b" id="btnGrid" title="چیدمانِ چندچارتی ۲×۲ — چارتِ اصلی + ۳ نمادِ واچ‌لیست، زنده">▦</button>'
+        '<button class="lr-b" id="btnShot" title="دانلود اسکرین‌شات PNG">📷</button>'
+        '<button class="lr-b" id="btnFull" title="تمام‌صفحه">⛶</button>'
+        '<button class="lr-b" id="btnGear" title="پارامترِ اندیکاتورها (EMA، RSI، BB، MACD، ATR، CCI)">⚙</button>'
+        '<button class="lr-b" id="btnTheme" title="تمِ روشن/تیره — سبکِ TV">🌓</button>'
         '</div>'
         '</div>'
         '<div id="bbar" dir="ltr">'

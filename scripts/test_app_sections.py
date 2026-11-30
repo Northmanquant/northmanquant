@@ -73,12 +73,33 @@ need = ("btnZin", "btnZout", "zoomStep", "btnFit", "btnFull", "btnNow",
         "TF_BIN", "SYM_NATIVE", "PRICE_DEC", "واچ‌لیست",
         "btnGrid", "gridEnter", "gridExit", "miniCycle", "loadMini",
         "miniPoll", "gridRefill", "MINI_TFS", "gcell", "چندچارتی",
-        "NQChart v1.0", "موتورِ چارتِ خودمان", "کانواسیِ نورث‌من‌کانت")
+        "NQChart v1.0", "موتورِ چارتِ خودمان", "کانواسیِ نورث‌من‌کانت",
+        "TITLE0", "nqtv:lastsym", "autoSym", "بازگشتِ خودکار به آخرین نماد")
 if all(k in _html for k in need):
-    print("✓ زوم · زنده · ٪ · ⚙ · پروفایلِ حجم · ⏪ بازپخش · ☰ واچ‌لیست · ▦ چندچارتی · موتورِ خودمان — همه در خروجی")
+    print("✓ زوم · زنده · ٪ · ⚙ · پروفایلِ حجم · ⏪ بازپخش · ☰ واچ‌لیست · ▦ چندچارتی · موتورِ خودمان · ماندگاری — همه در خروجی")
 else:
     missing = [k for k in need if k not in _html]
     print(f"✗ در HTMLِ موتور نیست: {missing}")
     sys.exit(1)
+
+# ---- ۶) ماندگاری بعد از رفرش: nav_remember در صفحات + سکشنِ کوئری‌پارامتریِ خانه ----
+from pathlib import Path  # noqa: E402
+
+_ab = (Path(__file__).resolve().parent.parent / "app_base.py").read_text(encoding="utf-8")
+for _k in ("def nav_remember", "nq:page", 'st.query_params.get("sec")', "nav_section"):
+    if _k not in _ab:
+        print(f"✗ در app_base.py نیست: {_k}")
+        sys.exit(1)
+_pgs = sorted((Path(__file__).resolve().parent.parent / "pages").glob("*.py"))
+_miss = [p.name for p in _pgs if f'nav_remember("{p.stem}")' not in p.read_text(encoding="utf-8")]
+if _miss:
+    print(f"✗ این صفحات nav_remember ندارند: {_miss}")
+    sys.exit(1)
+_cs = (Path(__file__).resolve().parent.parent / "pages" / "12_Chart_Studio.py").read_text(encoding="utf-8")
+for _k in ('_qp_get("cs")', '_qp_set("wl"', '_qp_get("src")'):
+    if _k not in _cs:
+        print(f"✗ چارت‌استودیو ماندگاریِ qp ندارد: {_k}")
+        sys.exit(1)
+print(f"✓ ماندگاری بعد از رفرش — nav_remember در {len(_pgs)} صفحه + سکشنِ کوئری‌پارامتریِ خانه + نمادِ چارت‌استودیو")
 
 print("✅ app_sections پاس شد — هر سه مسیر سبز")

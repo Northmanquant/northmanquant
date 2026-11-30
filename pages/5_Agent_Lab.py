@@ -12,6 +12,9 @@ from core.help import hint
 from core.i18n import setup_i18n, get_lang
 
 st.set_page_config(page_title="آزمایشگاه ایجنت‌ها | Agent Lab", page_icon="🔬", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("5_Agent_Lab")
 LANG = setup_i18n(page="p5")
 
 

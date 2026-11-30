@@ -3415,10 +3415,66 @@ def extract_candles_from_image(img: Image.Image, max_dim: int = 1400) -> pd.Data
 
 # ------------------------------------------------------------------ UI
 
+def nav_remember(slug: str = "") -> None:
+    """ماندن در همان بخش بعد از رفرش یا بستن و بازکردنِ دوباره‌ی صفحه.
+
+    هر صفحه «آخرین صفحه» را در localStorage مرورگر می‌نویسد؛ صفحه‌ی اول اگر
+    کاربر با کلیکِ خودش نیامده باشد (رفرش، یا WebView/APK که همیشه ریشه را
+    بار می‌کند) او را با location.replace به همان صفحه برمی‌گرداند. کلیکِ
+    عمدی روی «خانه» هم ثبت می‌شود تا خانه همچنان قابلِ دیدن بماند.
+    خروجی: iframeِ ۱ پیکسلی — بدونِ هیچ ردّ بصری. صفحاتِ multipage که URL
+    مسیر دارند اصلاً دست‌نخورده می‌مانند (فقط در حالتِ «همه‌چیز از ریشه» فعال می‌شود).
+    """
+    import json as _json
+    from pathlib import Path as _Path
+
+    from core.webview import iframe_html
+
+    pages_dir = _Path(__file__).resolve().parent / "pages"
+    slugs = sorted(p.stem for p in pages_dir.glob("*.py")) if pages_dir.exists() else []
+    js = (
+        '<script>(function(){\n'
+        "  try{\n"
+        "    var SLUG=" + _json.dumps(slug) + ";\n"
+        "    var PAGES=" + _json.dumps(slugs) + ";\n"
+        "    function hit(s){ return PAGES.some(function(p){ return s.indexOf(p)>=0; }); }\n"
+        "    var path=decodeURIComponent(location.pathname||'/');\n"
+        "    if(!window.__nqNavWire){\n"
+        "      window.__nqNavWire=1;\n"
+        "      document.addEventListener('click', function(e){\n"
+        "        var a=e.target && e.target.closest && e.target.closest('a');\n"
+        "        if(a && a.getAttribute('href')){\n"
+        "          try{ sessionStorage.setItem('nq:nav', a.getAttribute('href')); }catch(x){}\n"
+        "        }\n"
+        "      }, true);\n"
+        "    }\n"
+        "    if(SLUG){ try{ localStorage.setItem('nq:page', SLUG); }catch(e){} }\n"
+        "    if(window.__nqJumpDone) return;\n"
+        "    window.__nqJumpDone=1;\n"
+        "    if(!hit(path)){\n"
+        "      var nav=null,last=null;\n"
+        "      try{ nav=sessionStorage.getItem('nq:nav'); }catch(e){}\n"
+        "      try{ last=localStorage.getItem('nq:page'); }catch(e){}\n"
+        "      if(nav!=null){\n"
+        "        try{ sessionStorage.removeItem('nq:nav'); }catch(e){}\n"
+        "        if(nav && nav!=='/' && !hit(nav)){ try{ localStorage.setItem('nq:page', nav); }catch(e){} }\n"
+        "        else{ try{ localStorage.removeItem('nq:page'); }catch(e){} }\n"
+        "      } else if(last && hit(last)){\n"
+        "        location.replace(last);\n"
+        "      }\n"
+        "    }\n"
+        "  }catch(e){}\n"
+        "})();</script>"
+    )
+    iframe_html(js, height=1)
+
+
 def main() -> None:
     import streamlit.components.v1 as components
 
     st.set_page_config(page_title="NorthmanQuant", page_icon="📈", layout="wide")
+    # ماندن در همان بخش بعد از رفرش — لایه‌ی صفحه‌کلیدی (بخشِ داخلِ صفحه با query params است)
+    nav_remember("")
     # انتخاب زبان (فارسی / English) — با تعویض زبان، منو و نوشتارها ترجمه می‌شوند
     setup_i18n(sidebar=True)
     st.markdown(
@@ -3468,7 +3524,21 @@ def main() -> None:
             st.caption("سقف‌ها فقط با متغیر محیطی قابل تغییرند · کلیدها هرگز ذخیره نمی‌شوند · بعد از ۳۰ دقیقه بی‌کاری اتصال پاک می‌شود.")
 
         # --- section navigation (moved here from the main page) --------------
-        section = st.radio("بخش‌ها", SECTIONS, index=0, key="nav_section")
+        # بخشِ فعال در query params (URL) می‌ماند → با رفرش/بستنِ صفحه، همان بخش برمی‌گردد
+        _sec0 = None
+        try:
+            _sv = st.query_params.get("sec")
+            if isinstance(_sv, str) and _sv in SECTIONS:
+                _sec0 = _sv
+        except Exception:  # noqa: BLE001 — query params نباید صفحه را بشکند
+            _sec0 = None
+        section = st.radio("بخش‌ها", SECTIONS, index=SECTIONS.index(_sec0) if _sec0 else 0,
+                           key="nav_section")
+        try:
+            if st.query_params.get("sec") != section:
+                st.query_params["sec"] = section
+        except Exception:  # noqa: BLE001
+            pass
 
         # --- bazaar / market settings ---------------------------------------
         with st.expander("🏦 بازار و نماد", expanded=True):

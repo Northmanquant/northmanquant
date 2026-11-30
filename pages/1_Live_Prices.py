@@ -53,6 +53,9 @@ def _opinion_rows(ops: list) -> list[dict]:
     return out
 
 st.set_page_config(page_title="قیمت‌های زنده | Live Prices", page_icon="📊", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("1_Live_Prices")
 setup_i18n(page="p1")   # زبان + منوی ترجمه‌شده + پچ ترجمه‌ی کل صفحه
 st.title("📊 قیمت‌های زنده بازار")
 hint(tr("اول صرافی رو انتخاب کن، بعد ارز رو سرچ کن — مقایسه KuCoin + Binance + Bybit + OKX + Lighter",

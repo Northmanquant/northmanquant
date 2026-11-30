@@ -17,6 +17,9 @@ from core.i18n import get_lang, setup_i18n, tr
 from core.tv_chart import build_tv_chart_html
 
 st.set_page_config(page_title="فارکس و بروکرها | Forex & Brokers", page_icon="💱", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("3_Forex_Brokers")
 setup_i18n(page="p3")
 
 st.title("💱 " + tr("بازار فارکس و معرفی بروکرها", "Forex Market & Broker Guide"))

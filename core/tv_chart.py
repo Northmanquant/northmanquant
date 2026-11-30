@@ -202,6 +202,9 @@ const DEC = DATA.dec;
 let PRICE_DEC = DATA.dec;   /* پس از سوییچِ نماد از واچ‌لیست، از magnitudeِ قیمت حدس زده می‌شود */
 let SYM_NATIVE = true;      /* false = نمادِ سوییچ‌شده از واچ‌لیست — خطوط سیگنال/FVGِ پایتونی برداشته می‌شوند */
 function SK(k){ return 'nqtv:' + DATA.title + ':' + k; }
+/* عنوانِ اصلیِ پایتونی — کلیدِ «آخرین نماد»؛ DATA.title با سوییچِ نماد عوض می‌شود ولی
+   بعد از رفرش پایتون دوباره همین عنوان را رندر می‌کند → کلید پایدار می‌ماند */
+const TITLE0 = DATA.title;
 function safeParse(s){ try{ return JSON.parse(s); }catch(e){ return null; } }
 
 const IND_DEF = {
@@ -1875,6 +1878,7 @@ async function switchSym(sym){
   DATA.symbol=wlPairOf(base); DATA.title=DATA.symbol+' · '+S.tf; DATA.levels=[];
   SYM_NATIVE=false; PRICE_DEC=autoDec(rows[rows.length-1][4]);
   DRAWINGS = loadDraw().map(normDraw); UNDOS=[]; REDOS=[]; selIdx=-1; drag=null;
+  try{ localStorage.setItem('nqtv:lastsym:'+TITLE0, JSON.stringify({b:base, tf:S.tf})); }catch(e){}
   wlRepaint();
   toast('✓ '+DATA.symbol+' — منبعِ زنده: Binance؛ با ★ به نمادِ اصلی برمی‌گردی');
   if(gridOn) gridRefill();
@@ -1890,6 +1894,7 @@ function restoreSym(){
   SYM_NATIVE=true; PRICE_DEC=DATA.dec;
   for(const k in SECS_CACHE) delete SECS_CACHE[k];
   DRAWINGS = loadDraw().map(normDraw); UNDOS=[]; REDOS=[]; selIdx=-1; drag=null;
+  try{ localStorage.removeItem('nqtv:lastsym:'+TITLE0); }catch(e){}
   wlRepaint();
   toast('↩ برگشت به '+DATA.symbol+' — خطوط سیگنال و FVG برگشتند');
   if(gridOn) gridRefill();
@@ -2197,6 +2202,19 @@ buildIdx();
 rebuildMain(false);
 rebuildAllPanes();
 updateTitle();
+/* ---------- بازگشتِ خودکار به آخرین نمادِ سوییچ‌شده بعد از رفرش ----------
+   همه‌ی ذخیره‌ها (رسم، اندیکاتور، آلرت، تایم‌فریم، نوع چارت، پارامترها) کلیدِ
+   نمادِ فعلی را دارند؛ اگر رفرش چارت را با نمادِ پیش‌فرضِ پایتون بالا بیاورد،
+   همان آخرین نماد را دوباره می‌سازیم تا همه‌چیز دقیقاً سرِ جایش برگردد. */
+(function autoSym(){
+  try{
+    const v = safeParse(localStorage.getItem('nqtv:lastsym:'+TITLE0));
+    const base = (v && v.b)? wlNorm(v.b) : null;
+    if(!base || base===WL0.origBase) return;
+    if(!TF_BIN[S.tf]){ S.tf='1hour'; try{ localStorage.setItem(SK('tf'),'1hour'); }catch(e){} }
+    setTimeout(()=>{ switchSym(base); }, 700);
+  }catch(e){}
+})();
 (function(){ const c=CAND(); const a=c[c.length-1];
   if(a){ setLegend({t:a[0],o:a[1],h:a[2],l:a[3],c:a[4],v:a[5]}); setIndLegend(a[0]); updatePaneLegends(a[0]); } })();
 applyPanes();

@@ -22,6 +22,9 @@ from core.help import hint
 from core.i18n import setup_i18n
 
 st.set_page_config(page_title="اتاق تیم | Agent Team", page_icon="🤝", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("10_Agent_Team")
 setup_i18n(page="p10")
 
 st.title("🤝 اتاقِ تیمِ تحلیل — پنج عامل + شاهدِ کرونوس، سرِ یک ارز")

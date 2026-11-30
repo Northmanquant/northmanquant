@@ -19,6 +19,9 @@ from core.i18n import get_lang, setup_i18n, tr
 from core.tv_chart import build_tv_chart_html
 
 st.set_page_config(page_title="بورس ایران | TSE Watch", page_icon="🇮🇷", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("6_TSE_Market")
 setup_i18n(page="p6")
 
 st.title("🏛️ " + tr("بورس ایران — دیده‌بان بازار تهران", "Tehran Stock Exchange — Market Watch"))

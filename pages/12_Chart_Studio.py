@@ -29,6 +29,9 @@ from core.webview import iframe_html
 
 st.set_page_config(page_title="چارت‌استودیو | Chart Studio",
                    page_icon="🎨", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("12_Chart_Studio")
 LANG = setup_i18n(page="p12")
 
 VTF = ("15min", "1hour", "4hour", "1day")   # باندلِ بومیِ صرافی — چهار پنجره‌ی پرکاربرد
@@ -50,6 +53,36 @@ def _norm_symbol(raw: str) -> str | None:
         s = f"{s}-USDT"
     b, q = (s.split("-") + ["USDT"])[:2]
     return f"{b}-{q}" if b and q else None
+
+
+def _qp_get(k: str) -> str | None:
+    """یک کلید از query params (URL) — با رفرش نمی‌پرد."""
+    try:
+        v = st.query_params.get(k)
+        return v if isinstance(v, str) else None
+    except Exception:  # noqa: BLE001 — URL خراب، صفحه را نمی‌شکند
+        return None
+
+
+def _qp_set(k: str, v: str) -> None:
+    """نوشتنِ گاردشده در query params — فقط وقتی عوض شده (بدونِ لوپِ rerun)."""
+    try:
+        if st.query_params.get(k) != v:
+            st.query_params[k] = v
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# ماندگاری بعد از رفرش: واچ‌لیست و نمادِ چارت‌استودیو از URL برمی‌گردند
+_wl_qp = _qp_get("wl")
+if _wl_qp:
+    for _s in _wl_qp.split(","):
+        _n = _norm_symbol(_s)
+        if _n and _n not in st.session_state.cs_watch:
+            st.session_state.cs_watch.append(_n)
+_sym_qp = _norm_symbol(_qp_get("cs") or "")
+if _sym_qp:
+    st.session_state.cs_sym = _sym_qp
 
 
 def _rows_from_bundle(rows: list[list]) -> list[list]:
@@ -94,12 +127,15 @@ with c1:
         tr("منبعِ کندل", "Candle source"),
         [tr("Binance — مرجعِ بازار", "Binance — market reference"),
          tr("کندلِ بومیِ صرافی", "Native venue candles")],
-        index=0, horizontal=False)
+        index=1 if _qp_get("src") == "n" else 0, horizontal=False)
     if source.startswith("Binance") or "Binance" in source:
         venue = "Binance"
     else:
         with c2:
-            venue = st.selectbox(tr("صرافی", "Venue"), list(EXCHANGES_ALL))
+            _opts = list(EXCHANGES_ALL)
+            _vn = _qp_get("vn")
+            venue = st.selectbox(tr("صرافی", "Venue"), _opts,
+                                 index=_opts.index(_vn) if _vn in _opts else 0)
 with c2 if not (source.startswith("Binance") or "Binance" in source) else c3:
     quick = list(dict.fromkeys(list(CANDIDATES) + list(st.session_state.cs_watch)))
     sym_sel = st.selectbox(tr("نمادِ سریع", "Quick symbol"), quick,
@@ -109,7 +145,15 @@ with c3:
     sym_text = st.text_input(tr("یا نمادِ دلخواه (مثلاً TON-USDT)",
                                 "or any symbol (e.g. TON-USDT)"), value="")
 symbol = _norm_symbol(sym_text) or _norm_symbol(sym_sel) or "BTC-USDT"
+# نمادِ ذخیره‌شده در URL الویت دارد — بعد از رفرش ویجت‌ها به پیش‌فرض برمی‌گردند
+_cs_qp = _norm_symbol(_qp_get("cs") or "")
+if not _norm_symbol(sym_text) and _cs_qp and _cs_qp != symbol:
+    symbol = _cs_qp
 st.session_state.cs_sym = symbol
+_qp_set("cs", symbol)
+_qp_set("src", "b" if venue == "Binance" else "n")
+if venue != "Binance":
+    _qp_set("vn", venue)
 
 # چیپ‌های واچ‌لیست — جابه‌جاییِ سریع (همان الگوی دکمه‌های تریدینگ‌ویو)
 chip_cols = st.columns(max(1, len(st.session_state.cs_watch) + 1))
@@ -121,6 +165,7 @@ for i, w in enumerate(st.session_state.cs_watch):
 if chip_cols[-1].button("➕ به واچ‌لیست", key="chip:add",
                         disabled=symbol in st.session_state.cs_watch):
     st.session_state.cs_watch.append(symbol)
+    _qp_set("wl", ",".join(st.session_state.cs_watch))
     st.rerun()
 
 # ── داده — باندلِ چندتایم‌فریمی ──────────────────────────────────────────────

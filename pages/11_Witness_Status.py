@@ -24,6 +24,9 @@ from core.i18n import setup_i18n, tr
 
 st.set_page_config(page_title="وضعیت شاهدها | Witness Status",
                    page_icon="🧭", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("11_Witness_Status")
 LANG = setup_i18n(page="p11")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -12,6 +12,9 @@ from core.help import hint
 from core.i18n import get_lang, setup_i18n, tr
 
 st.set_page_config(page_title="تقویم اقتصادی | Economic Calendar", page_icon="🗓️", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("8_Econ_Calendar")
 LANG = setup_i18n(page="p8")
 
 TEHRAN = timezone(timedelta(hours=3, minutes=30))   # ایران: UTC+3:30 ثابت (بدون ساعت تابستانی)

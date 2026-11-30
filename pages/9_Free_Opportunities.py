@@ -24,6 +24,9 @@ from core.i18n import get_lang, setup_i18n, tr
 
 st.set_page_config(page_title="فرصت‌های رایگان | Free Opportunities",
                    page_icon="🎁", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("9_Free_Opportunities")
 LANG = setup_i18n(page="p9")
 
 

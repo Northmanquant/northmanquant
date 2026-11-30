@@ -21,6 +21,9 @@ except Exception:                     # noqa: BLE001
 from core import lighter_real as LREAL   # سفارش واقعی لایتر با SDK رسمی (لازی؛ خودش import امن است)
 
 st.set_page_config(page_title="ترید مستقیم | Live Trading", page_icon="💹", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("2_Live_Trading")
 setup_i18n(page="p2")   # زبان + منوی ترجمه‌شده + پچ ترجمه‌ی کل صفحه
 st.title("💹 ترید مستقیم — بدون رفتن به صرافی")
 hint(tr(

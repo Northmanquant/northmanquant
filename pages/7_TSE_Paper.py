@@ -14,6 +14,9 @@ from core.help import hint
 from core.i18n import get_lang, setup_i18n, tr
 
 st.set_page_config(page_title="ماکت بورس | TSE Paper", page_icon="🧾", layout="wide")
+
+from app_base import nav_remember  # noqa: E402 — ماندن در همان بخش بعد از رفرش
+nav_remember("7_TSE_Paper")
 setup_i18n(page="p7")
 
 st.title("🧾 " + tr("ماکت بورس ایران — تمرین با پول مجازی",

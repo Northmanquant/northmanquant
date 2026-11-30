@@ -70,9 +70,11 @@ need = ("btnZin", "btnZout", "zoomStep", "btnFit", "btnFull", "btnNow",
         "btnReplay", "rpStartAt", "rpStep", "rpPlayPause", "rpExit", "rpReset",
         "rbar", "rpSpd", "rpPos", "REPLAY_ARR", "بازپخش",
         "btnWl", "wlRows", "switchSym", "restoreSym", "refreshWL",
-        "TF_BIN", "SYM_NATIVE", "PRICE_DEC", "واچ‌لیست")
+        "TF_BIN", "SYM_NATIVE", "PRICE_DEC", "واچ‌لیست",
+        "btnGrid", "gridEnter", "gridExit", "miniCycle", "loadMini",
+        "miniPoll", "gridRefill", "MINI_TFS", "gcell", "چندچارتی")
 if all(k in _html for k in need):
-    print("✓ زوم · زنده · ٪ · ⚙ · پروفایلِ حجم · ⏪ بازپخش · ☰ واچ‌لیست — همه در خروجیِ موتور")
+    print("✓ زوم · زنده · ٪ · ⚙ · پروفایلِ حجم · ⏪ بازپخش · ☰ واچ‌لیست · ▦ چندچارتی — همه در خروجیِ موتور")
 else:
     missing = [k for k in need if k not in _html]
     print(f"✗ در HTMLِ موتور نیست: {missing}")

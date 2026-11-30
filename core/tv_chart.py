@@ -20,6 +20,7 @@
   ▸ لجند OHLCV + مقادیر زنده‌ی همه‌ی اندیکاتورها · مقیاس لگاریتمی · نواحی FVG/BVG
   ▸ چیپ قیمت لحظه‌ای + شمارش معکوس بسته‌شدن کندل (سبک تریدینگ‌ویو) · دکمه‌های بازه‌ی سریع
   ▸ بازپخش کندل‌به‌کندل (Bar Replay) برای تمرین + واچ‌لیست با قیمتِ زنده و سوییچِ فوریِ نماد (Binance)
+  ▸ چیدمانِ چندچارتی ۲×۲ (▦): چارتِ کامل + ۳ مینی‌چارتِ زنده از واچ‌لیست · ⤢ ارتقای هر خانه به چارتِ اصلی
   ▸ رابط جمع‌وجور: تولبار باریک، محور زمان کم‌ارتفاع، پنل‌های فشرده — فضای بیشتری برای کندل‌ها
   ▸ بازنشانی نما · پرش به «الان» · تمام‌صفحه · اسکرین‌شات PNG (با رسم‌ها)
 
@@ -1471,6 +1472,7 @@ function setType(t){
   closeMenus();
 }
 function applyPanes(){
+  if(gridOn) return;   /* در چندچارتی، پن‌ها پنهان‌اند — محورِ زمانِ چارتِ اصلی دست‌نخورده */
   let last=null;
   for(const k in PANE){
     const on = !!S.ind[k];
@@ -1818,9 +1820,9 @@ const TF_BIN = {'1min':['1m',1],'2min':['1m',2],'3min':['1m',3],'5min':['5m',1],
   '3hour':['1h',3],'4hour':['4h',1],'6hour':['1h',6],'8hour':['1h',8],'12hour':['1h',12],
   '1day':['1d',1],'2day':['1d',2],'3day':['1d',3],'1week':['1w',1],'1month':['1M',1]};
 const IV_SEC = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
-async function fetchTf(tf){
+async function fetchTf(tf, limit, sym){
   const spec=TF_BIN[tf]; if(!spec) return null;
-  const rows=await liveFetch(spec[0], 1000);
+  const rows=await liveFetch(spec[0], limit||1000, sym);
   if(!rows || !rows.length) return null;
   if(spec[1]===1) return rows;
   const ms=(IV_SEC[spec[0]]||60)*spec[1];
@@ -1874,6 +1876,7 @@ async function switchSym(sym){
   DRAWINGS = loadDraw().map(normDraw); UNDOS=[]; REDOS=[]; selIdx=-1; drag=null;
   wlRepaint();
   toast('✓ '+DATA.symbol+' — منبعِ زنده: Binance؛ با ★ به نمادِ اصلی برمی‌گردی');
+  if(gridOn) gridRefill();
   refreshWL();
 }
 function restoreSym(){
@@ -1888,6 +1891,7 @@ function restoreSym(){
   DRAWINGS = loadDraw().map(normDraw); UNDOS=[]; REDOS=[]; selIdx=-1; drag=null;
   wlRepaint();
   toast('↩ برگشت به '+DATA.symbol+' — خطوط سیگنال و FVG برگشتند');
+  if(gridOn) gridRefill();
   refreshWL();
 }
 async function refreshWL(){
@@ -1947,6 +1951,162 @@ setInterval(refreshWL, 15000);
     document.getElementById('wlIn').value=''; refreshWL();
   };
 })();
+
+/* ---------- چیدمانِ چندچارتی ۲×۲ (▦) — چارتِ اصلی + ۳ مینی‌چارتِ زنده ----------
+   خانه‌ی آبی چارتِ کاملِ خودت است (رسم، هشدار، FVG — همه فعال)؛ سه خانه‌ی دیگر
+   مینی‌چارتِ نمادهای واچ‌لیست‌اند (Binance، هر ۱۵ ثانیه تازه می‌شوند).
+   ⤢ ارتقای نمادِ خانه به چارتِ اصلی · ↻ نمادِ بعدی · کلیک روی بازه = 15m→1H→4H→1D */
+const MINI_TFS = ['15min','1hour','4hour','1day'];
+let gridOn=false;
+const GRIDS=[];
+const btnGrid = document.getElementById('btnGrid');
+function wlPool(){
+  const cur=wlNorm(DATA.symbol);
+  return (SYM_NATIVE? WL : [WL0.origBase].concat(WL.filter(b=>b!==WL0.origBase))).filter(b=>b!==cur);
+}
+function miniPx(px){ return px>=1000? px.toLocaleString('en-US',{maximumFractionDigits:1})
+  : px>=1? px.toLocaleString('en-US',{maximumFractionDigits:3})
+  : px.toLocaleString('en-US',{maximumFractionDigits:6}); }
+function mkMini(host){
+  const ch = LightweightCharts.createChart(host, {
+    autoSize:true,
+    layout:{background:{type:'solid',color:'#0e1117'},textColor:'#78849e',fontFamily:MONO,fontSize:9},
+    grid:{vertLines:{color:'rgba(148,163,184,0.05)'},horzLines:{color:'rgba(148,163,184,0.05)'}},
+    rightPriceScale:{borderColor:'rgba(148,163,184,0.14)'},
+    timeScale:{borderColor:'rgba(148,163,184,0.14)',timeVisible:true,secondsVisible:false,rightOffset:2,fixLeftEdge:true},
+    watermark:{visible:true,fontSize:18,color:'rgba(148,163,184,0.08)',fontFamily:MONO,fontStyle:''},
+  });
+  const cs = ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',
+    borderUpColor:'#26a69a',borderDownColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',
+    priceLineVisible:false,lastValueVisible:false});
+  const vs = ch.addHistogramSeries({priceScaleId:'vol',priceLineVisible:false,lastValueVisible:false});
+  ch.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}});
+  return {ch:ch, cs:cs, vs:vs, host:host, head:null, sym:null, tf:null, rows:[], busy:false, cur:null};
+}
+async function loadMini(m, base, tf){
+  const spec=TF_BIN[tf]; if(!spec || !base) return false;
+  const rows=await fetchTf(tf, 300, base+WL0.q);
+  if(!rows || rows.length<2) return false;
+  m.sym=base; m.tf=tf; m.rows=rows; m.cur=null;
+  const pd=autoDec(rows[rows.length-1][4]);
+  m.cs.applyOptions({priceFormat:{type:'price',precision:pd,minMove:Math.pow(10,-pd)}});
+  m.cs.setData(rows.map(a=>({time:a[0],open:a[1],high:a[2],low:a[3],close:a[4]})));
+  m.vs.setData(rows.filter(a=>a[5]!=null).map(a=>({time:a[0],value:a[5],
+    color:a[4]>=a[1]? 'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'})));
+  m.ch.applyOptions({watermark:{visible:true,text:base+' · '+(TF_LBL[tf]||tf)}});
+  m.ch.timeScale().fitContent();
+  miniHead(m);
+  return true;
+}
+function miniHead(m){
+  if(!m.head) return;
+  const n=m.rows.length, L=n? m.rows[n-1]:null, P=n>1? m.rows[n-2]:null;
+  const px=L? L[4]:null, pc=P? P[4]:null;
+  const chg=(px!=null&&pc)? (px-pc)/pc*100 : null;
+  const cls= chg==null? '' : (chg>=0? 'up':'dn');
+  m.head.innerHTML =
+    '<button class="gbtn" data-a="big" title="تبدیل به چارتِ اصلی — با اندیکاتورها و خطوط سیگنال">⤢</button>'
+   +'<button class="gbtn" data-a="cyc" title="نمادِ بعدی از واچ‌لیست">↻</button>'
+   +'<span class="gsym">'+(m.sym||'—')+'<i>·'+WL0.q+'</i></span>'
+   +'<button class="gtf" data-a="tf" title="تغییرِ بازه‌ی این خانه">'+(TF_LBL[m.tf]||m.tf||'—')+'</button>'
+   +(px!=null? '<span class="gpx '+cls+'">'+miniPx(px)+(chg!=null? ' '+(chg>=0?'+':'')+chg.toFixed(2)+'%':'')+'</span>':'');
+  for(const b of m.head.querySelectorAll('.gbtn,.gtf')) b.onclick=(e)=>{
+    e.stopPropagation();
+    const a=b.dataset.a;
+    if(a==='big' && m.sym) switchSym(m.sym);
+    else if(a==='cyc') miniCycle(m);
+    else if(a==='tf'){ const i=MINI_TFS.indexOf(m.tf); loadMini(m, m.sym, MINI_TFS[(i+1)%MINI_TFS.length]); }
+  };
+}
+async function miniCycle(m){
+  const others=GRIDS.filter(x=>x!==m).map(x=>x.sym).filter(Boolean);
+  const pool=wlPool().filter(b=>!others.includes(b));
+  if(!pool.length){ toast('نمادِ دیگری در واچ‌لیست نیست — از پنلِ ☰ اضافه کن'); return; }
+  m.cur=((m.cur==null)? -1 : m.cur)+1;
+  const tf=m.tf || (MINI_TFS.indexOf(S.tf)>=0? S.tf : '1hour');
+  const ok=await loadMini(m, pool[m.cur%pool.length], tf);
+  if(!ok) toast('دریافتِ '+wlPairOf(pool[m.cur%pool.length])+' ناموفق بود');
+}
+async function gridAssign(){
+  for(const m of GRIDS){
+    let done=false;
+    for(let t=0; t<3 && !done; t++){
+      const others=GRIDS.filter(x=>x!==m).map(x=>x.sym).filter(Boolean);
+      const pool=wlPool().filter(b=>!others.includes(b));
+      if(!pool.length) break;
+      m.cur=((m.cur==null)? -1 : m.cur)+1;
+      const tf=m.tf || (MINI_TFS.indexOf(S.tf)>=0? S.tf : '1hour');
+      done=await loadMini(m, pool[m.cur%pool.length], tf);
+    }
+    if(!done && m.head){ m.sym=null;
+      m.head.innerHTML='<span class="gerr">نمادِ در دسترس نیست — ↻ بزن یا واچ‌لیست را پر کن</span>'; }
+  }
+}
+function gridRefill(){
+  if(!gridOn) return;
+  const cur=wlNorm(DATA.symbol);
+  for(const m of GRIDS) if(!m.sym || m.sym===cur) miniCycle(m);
+}
+function gridEnter(){
+  if(gridOn) return; gridOn=true;
+  document.getElementById('wrap').classList.add('gridMode');
+  const g=document.getElementById('grid');
+  g.insertBefore(document.getElementById('mainPane'), g.firstChild);  /* خانه‌ی اول: بالا-چپ */
+  g.classList.add('on');
+  if(!GRIDS.length){
+    for(const el of g.querySelectorAll('.gcell')){
+      const holder=document.createElement('div'); holder.className='gholder'; el.appendChild(holder);
+      const head=document.createElement('div'); head.className='ghead'; el.appendChild(head);
+      const m=mkMini(holder); m.head=head;
+      holder.addEventListener('dblclick', ()=>{ if(m.sym) switchSym(m.sym); });
+      GRIDS.push(m);
+    }
+  }
+  chartMain.applyOptions({watermark:{fontSize:22}});
+  sizeOvl();
+  if(GRIDS.some(m=>m.sym)) gridRefill(); else gridAssign();
+  if(btnGrid) btnGrid.classList.add('active');
+  toast('▦ چندچارتی ۲×۲ — خانه‌ی آبی چارتِ کاملِ توست · ⤢ ارتقا · ↻ نمادِ بعدی · دابل‌کلیک هم ارتقا می‌کند');
+}
+function gridExit(){
+  if(!gridOn) return; gridOn=false;
+  document.getElementById('wrap').classList.remove('gridMode');
+  const g=document.getElementById('grid'); g.classList.remove('on');
+  document.getElementById('panes').insertBefore(document.getElementById('mainPane'), g);
+  chartMain.applyOptions({watermark:{fontSize:40}});
+  sizeOvl();
+  applyPanes();
+  if(btnGrid) btnGrid.classList.remove('active');
+}
+async function miniPoll(){
+  if(!gridOn) return;
+  for(const m of GRIDS){
+    if(!m.sym || m.busy || !m.rows.length) continue;
+    m.busy=true;
+    try{
+      const spec=TF_BIN[m.tf]; if(!spec) continue;
+      const rows=await liveFetch(spec[0], 3, m.sym+WL0.q);
+      if(rows && rows.length){
+        const sec=(IV_SEC[spec[0]]||60)*spec[1];
+        const last=m.rows[m.rows.length-1];
+        const mm=new Map();
+        for(const r of rows){ const t=Math.floor(r[0]/sec)*sec; const b=mm.get(t);
+          if(!b) mm.set(t,[t,r[1],r[2],r[3],r[4],r[5]]);
+          else { if(r[2]>b[2]) b[2]=r[2]; if(r[3]<b[3]) b[3]=r[3]; b[4]=r[4]; b[5]+=(r[5]||0); } }
+        for(const b of mm.values()){
+          if(b[0]===last[0]) m.rows[m.rows.length-1]=b;
+          else if(b[0]>last[0] && b[0]<=last[0]+sec*2) m.rows.push(b);
+        }
+        const L=m.rows[m.rows.length-1];
+        m.cs.update({time:L[0],open:L[1],high:L[2],low:L[3],close:L[4]});
+        m.vs.update({time:L[0],value:L[5],color:L[4]>=L[1]? 'rgba(38,166,154,0.4)':'rgba(239,83,80,0.4)'});
+        miniHead(m);
+      }
+    }catch(e){}finally{ m.busy=false; }
+  }
+}
+setInterval(miniPoll, 15000);
+if(btnGrid) btnGrid.onclick = ()=>{ gridOn? gridExit() : gridEnter(); };
 
 /* ---------- نوار پایین به سبک تریدینگ‌ویو: رنج‌های سریع + SELL/BUY + ساعت زنده ------ */
 const BRANGES = [['1D',86400],['5D',432000],['1M',2592000],['3M',7776000],['6M',15552000],['YTD','ytd'],['همه',0]];
@@ -2558,6 +2718,27 @@ a[href*="tradingview.com"]:hover{opacity:0.7;}
 .wl-tag{font:700 9px Tahoma,sans-serif;color:#5b8def;background:rgba(41,98,255,0.15);
   border-radius:4px;padding:2px 5px;white-space:nowrap;}
 .wle{padding:12px 10px;font:11px/1.8 Tahoma,sans-serif;color:#8ea1c0;}
+#grid{display:none;position:absolute;inset:0;z-index:2;grid-template-columns:1fr 1fr;
+  grid-template-rows:1fr 1fr;gap:3px;padding:3px;background:#0b0e14;}
+#grid.on{display:grid;}
+.gcell{position:relative;min-width:0;min-height:0;background:#0e1117;
+  border:1px solid rgba(148,163,184,0.10);border-radius:8px;overflow:hidden;}
+.gholder{position:absolute;inset:0;}
+.ghead{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:5px;
+  padding:4px 7px;pointer-events:none;direction:rtl;
+  background:linear-gradient(180deg,rgba(14,17,23,0.9),rgba(14,17,23,0));}
+.ghead .gbtn,.ghead .gtf{pointer-events:auto;all:unset;cursor:pointer;color:#8ea1c0;
+  font:700 10px/1 ui-monospace,monospace;padding:3px 6px;border-radius:5px;
+  background:rgba(19,23,34,0.85);border:1px solid rgba(148,163,184,0.18);}
+.ghead .gbtn:hover,.ghead .gtf:hover{color:#e2e8f0;background:rgba(41,98,255,0.25);}
+.gsym{font:700 10.5px ui-monospace,monospace;color:#e2e8f0;white-space:nowrap;}
+.gsym i{font-style:normal;color:#78849e;}
+.gpx{font:700 10px ui-monospace,monospace;white-space:nowrap;}
+.gpx.up{color:#26a69a;} .gpx.dn{color:#ef5350;}
+.gerr{font:11px/1.6 Tahoma,sans-serif;color:#ef5350;padding:0 4px;}
+#grid.on>#mainPane{min-width:0;min-height:0;outline:1px solid rgba(41,98,255,0.35);
+  outline-offset:-1px;border-radius:8px;overflow:hidden;}
+#wrap.gridMode .subpane{display:none!important;}
 #btnAlert{font-size:12.5px;line-height:1;}
 #selX{position:absolute;z-index:9;display:none;width:22px;height:22px;padding:0;
   text-align:center;border-radius:50%;border:1px solid rgba(239,83,80,0.75);cursor:pointer;
@@ -2565,7 +2746,8 @@ a[href*="tradingview.com"]:hover{opacity:0.7;}
   box-shadow:0 2px 8px rgba(0,0,0,0.45);user-select:none;}
 #selX:hover{background:#ff6b66;}
 @media (max-width:700px){ .tb-label{display:none;} .menu{min-width:190px;} #tzt{display:none;}
-  .bb-sell,.bb-buy{padding:3px 6px;} #clock{font-size:10px;} #wl{width:168px;} }
+  .bb-sell,.bb-buy{padding:3px 6px;} #clock{font-size:10px;} #wl{width:168px;}
+  #grid{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);} }
 """
 
 
@@ -2622,6 +2804,7 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
         '<button class="tb-btn" id="btnInd">ƒ<span class="tb-label"> اندیکاتورها</span> ▾</button>'
         '<button class="tb-btn" id="btnTools">📐<span class="tb-label"> ابزارها</span> ▾</button>'
         '<button class="tb-btn" id="btnWl" title="واچ‌لیست — قیمتِ زنده، ۲۴h و سوییچِ فوریِ نماد (Binance)">☰</button>'
+        '<button class="tb-btn" id="btnGrid" title="چیدمانِ چندچارتی ۲×۲ — چارتِ اصلی + ۳ نمادِ واچ‌لیست، زنده">▦</button>'
         '<button class="tb-btn live" id="btnLive" title="داده‌ی زنده — آخرین کندل هر ۱۰ ثانیه از صرافی به‌روز می‌شود">زنده</button>'
         '<button class="tb-btn" id="btnLog" title="مقیاس لگاریتمی">log</button>'
         '<button class="tb-btn" id="btnPct" title="مقیاسِ درصدی — نسبت به اولین قیمتِ بازه">٪</button>'
@@ -2676,6 +2859,11 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
         '<button id="selX" title="حذف این رسم">✕</button>'
         '<div id="legend"><span id="ltitle"></span><span id="lbar"></span><div id="lind"></div></div>'
         '<div id="cdown"></div>'
+        '</div>'
+        '<div id="grid">'
+        '<div class="gcell"></div>'
+        '<div class="gcell"></div>'
+        '<div class="gcell"></div>'
         '</div>'
         '</div>'
         '<div id="bbar" dir="ltr">'

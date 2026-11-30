@@ -84,6 +84,7 @@ function NQChart(el, userOpts){
   this._sc={};                        /* مقیاس‌ها: id → {margins, mode} */
   this._sc.right={ margins:Object.assign({},o.rightPriceScale.scaleMargins),
                    mode:o.rightPriceScale.mode||0 };
+  this._mDef={ top:o.rightPriceScale.scaleMargins.top, bottom:o.rightPriceScale.scaleMargins.bottom };
   this._sc.vol  ={ margins:{top:0.8,bottom:0}, mode:0 };
   this._b=clamp(o.timeScale.barSpacing,MIN_B,MAX_B);
   this._from=0;
@@ -119,6 +120,7 @@ function NQChart(el, userOpts){
   cv.addEventListener('pointercancel',function(e){ self._pup(e); });
   cv.addEventListener('pointerleave',function(e){ self._pleave(e); });
   cv.addEventListener('wheel',       function(e){ self._wheel(e); }, {passive:false});
+  cv.addEventListener('dblclick',    function(e){ self._dbl(e); });
   cv.addEventListener('click',       function(e){ self._click(e); });
   this._toRight();
   this._loop();
@@ -756,7 +758,11 @@ NQChart.prototype._pdown=function(e){
     this._to0=this._from+P.w/this._b;
     this._cross=null;
     return; }
-  if(p.x>P.w){ this._mode='pax'; return; } /* محورِ قیمت — مقیاسِ خودکار */
+  if(p.x>P.w){                            /* درگِ محورِ قیمت = زومِ عمودی (سبکِ TV) */
+    this._mode='pax'; this._py0=p.y;
+    this._m0={top:this._sc.right.margins.top, bottom:this._sc.right.margins.bottom};
+    this._cross=null;
+    return; }
   this._mode='pan';
   this._px0=p.x; this._from0=this._from;
   this._vx=0; this._ltx=performance.now(); this._lx=p.x;
@@ -781,6 +787,13 @@ NQChart.prototype._pmove=function(e){
     this._b=bNew2;
     this._from=this._to0-P.w/bNew2;
     this._dirty=true; this._needRange=true;
+    return; }
+  if(this._mode==='pax'){                 /* بالا=کشیدن (زومِ داخل) · پایین=فشردن (زومِ بیرون) */
+    var sc2=this._sc.right;
+    var k=Math.exp((p.y-this._py0)/240);
+    sc2.margins.top=clamp(this._m0.top*k,0.01,0.55);
+    sc2.margins.bottom=clamp(this._m0.bottom*k,0.01,0.70);
+    this._dirty=true;
     return; }
   if(this._mode==='pan'){
     var dx=p.x-this._px0;
@@ -830,6 +843,14 @@ NQChart.prototype._wheel=function(e){
   var p=this._pos(e), P=this._plot();
   var dy=e.deltaY;
   if(e.deltaMode===1) dy*=33; else if(e.deltaMode===2) dy*=300;
+  if(p.x>P.w){                            /* چرخ روی محورِ قیمت = زومِ عمودی — بالا=داخل */
+    var g=Math.exp(clamp(dy,-600,600)*0.0016);
+    var sc3=this._sc.right;
+    sc3.margins.top=clamp(sc3.margins.top*g,0.01,0.55);
+    sc3.margins.bottom=clamp(sc3.margins.bottom*g,0.01,0.70);
+    this._dirty=true;
+    e.preventDefault(); e.stopPropagation();
+    return; }
   var f=Math.exp(-clamp(dy,-600,600)*0.0016);
   var b2=clamp(this._b*f,MIN_B,MAX_B);
   if(p.x<=P.w){ var li=this._from+p.x/this._b;
@@ -837,6 +858,15 @@ NQChart.prototype._wheel=function(e){
   else this._b=b2;
   this._clamp(); this._dirty=true; this._needRange=true;
   e.preventDefault(); e.stopPropagation();
+};
+NQChart.prototype._dbl=function(e){
+  var p=this._pos(e), P=this._plot();
+  if(p.x>P.w){                            /* دابل‌کلیک روی محورِ قیمت = بازنشانیِ زومِ عمودی */
+    var sc4=this._sc.right;
+    sc4.margins.top=this._mDef.top; sc4.margins.bottom=this._mDef.bottom;
+    this._dirty=true;
+    e.preventDefault();
+    return; }
 };
 NQChart.prototype._click=function(e){
   var p=this._pos(e), P=this._plot();

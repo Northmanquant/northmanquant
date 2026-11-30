@@ -1267,7 +1267,15 @@ function drawVP(){
   if(yp!=null){ octx.save(); octx.strokeStyle='rgba(139,92,246,0.8)'; octx.setLineDash([4,3]);
     octx.beginPath(); octx.moveTo(0,yp); octx.lineTo(W,yp); octx.stroke(); octx.restore(); }
 }
+/* محورها (قیمت/زمان) همیشه برای تعاملِ موتور باز بمانند — درگ، چرخ، دابل‌کلیک —
+   حتی وقتی ابزارِ رسم فعال است؛ clip-path با عرضِ پویای محورِ موتور همگام می‌شود */
+let _clipLast='';
+function syncOvlClip(){
+  try{ const P = chartMain._plot(); const s = 'inset(0 '+P.axW+'px '+P.tH+'px 0)';
+    if(s !== _clipLast){ _clipLast = s; ovl.style.clipPath = s; } }catch(e){}
+}
 function renderLoop(){
+  syncOvlClip();
   const r = mainPane.getBoundingClientRect();
   octx.clearRect(0,0,r.width,r.height);
   drawZones();
@@ -1611,6 +1619,7 @@ function setTool(t){
   const btn = document.getElementById('btnTools');
   btn.classList.toggle('active', t!=='cursor');
   document.getElementById('txtIn').classList.toggle('show', t==='text');
+  if(t==='text'){ const _ti = document.getElementById('txtIn'); if(_ti){ _ti.focus(); _ti.select(); } }
   buildLRail();
 }
 /* ریلِ عمودیِ ابزارها — همان TOOLS منوی 📐 به‌شکلِ ستونیِ TV؛ واگرد/ازنو/پاک‌کردن پایینِ ریل */
@@ -1736,9 +1745,11 @@ document.getElementById('pdOk').onclick = ()=>{
    اضافه می‌شود؛ اندیکاتورها و لجند هم دوباره محاسبه می‌شوند. منابع عمومیِ
    Binance (میرور بدون محدودیت جغرافیایی + اصلی) — بدونِ کلید. */
 const LIVE_HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
-const IV_BIN = {'15min':'15m','1hour':'1h','2hour':'2h','4hour':'4h','6hour':'6h','8hour':'8h','12hour':'12h','1day':'1d','1week':'1w'};
-const AGG_BIN = {'2min':['1m',2],'10min':['5m',2],'45min':['15m',3],'3hour':['1h',3],'2day':['1d',2],'3day':['1d',3]};
-const BIN_SYM = () => (DATA.symbol||'').split('/')[0].split('-').join('').toUpperCase();
+/* نگاشتِ تایم‌فریم→Binance فقط از TF_BIN می‌آید (poll و سوییچِ نماد و گرفتنِ روی‌محور
+   همه یک منبعِ حقیقت دارند — قبلاً IV_BIN/AGG_BIN جدا بودند و poll روی 1/3/5/30min می‌مُرد) */
+/* نمادِ جفتِ Binance از هر قالبی: BTC/USDT و BTC-USDT و BTCUSDT → BTCUSDT
+   (قبلاً فقط «/» را می‌برید و «BTC» می‌ماند → همه‌ی درخواست‌های زنده ۴۰۸/۴۰۰ می‌خوردند) */
+const BIN_SYM = () => (DATA.symbol||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
 async function liveFetch(iv, limit, sym){
   for(const h of LIVE_HOSTS){
     try{ const r = await fetch(h+'/api/v3/klines?symbol='+(sym||BIN_SYM())+'&interval='+iv+'&limit='+limit);
@@ -1786,8 +1797,7 @@ async function livePoll(){
   try{
     let rows = null;
     if(SECS[S.tf])                 rows = await liveFetch('1s', Math.max(3, SECS[S.tf]*3));
-    else if(IV_BIN[S.tf])          rows = await liveFetch(IV_BIN[S.tf], 3);
-    else if(AGG_BIN[S.tf])         rows = await liveFetch(AGG_BIN[S.tf][0], AGG_BIN[S.tf][1]*3);
+    else if(TF_BIN[S.tf])          rows = await liveFetch(TF_BIN[S.tf][0], 3*TF_BIN[S.tf][1]);
     if(rows && liveApply(rows)) liveRepaint();
   }catch(e){}
 }

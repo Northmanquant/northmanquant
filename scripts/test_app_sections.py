@@ -77,7 +77,9 @@ need = ("btnZin", "btnZout", "zoomStep", "btnFit", "btnFull", "btnNow",
         "TITLE0", "nqtv:lastsym", "autoSym", "بازگشتِ خودکار به آخرین نماد",
         "buildLRail", "lrail", "rrail", "btnSym", "btnUndo", "btnRedo",
         "btnTheme", "applyTheme", "thCols", "nqtv:theme", "body.light",
-        "pollBA", "bookTicker", "baBid", "baAsk", "tvtheme", "mid")
+        "pollBA", "bookTicker", "baBid", "baAsk", "tvtheme", "mid",
+        "pax", "syncOvlClip", "clipPath", "_dbl", "زومِ عمودی", "TF_BIN[S.tf][0]",
+        "replace(/[^A-Za-z0-9]/g", "نگاشتِ تایم‌فریم→Binance")
 if all(k in _html for k in need):
     print("✓ زوم · زنده · ٪ · ⚙ · ⏪ · ☰ · ▦ · موتورِ خودمان · ماندگاری · ریل‌های TV · تمِ روشن · Bid/Ask — همه در خروجی")
 else:

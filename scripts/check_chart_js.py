@@ -24,19 +24,23 @@ parts = html.split("<script>")
 if len(parts) < 3:
     print("✗ بلاک‌های <script> پیدا نشد")
     sys.exit(1)
-js = parts[-1].split("</script>")[0]
+blocks = [p.split("</script>")[0] for p in parts[1:]]   # بلاکِ اول: موتورِ NQChart — بقیه: JSِ اپ
 
 if subprocess.run(["which", "node"], capture_output=True).returncode != 0:
     print("⚠ node در دسترس نیست — بررسیِ سینتکس رد شد")
     sys.exit(0)
 
-with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
-    f.write(js)
-    tmp = f.name
-r = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
-os.unlink(tmp)
-if r.returncode == 0:
-    print(f"✓ سینتکسِ JSِ موتور ({len(js)//1024}KB) — تمیز")
-else:
-    print("✗ خطای سینتکس JS:\n" + (r.stderr or "")[:1200])
-    sys.exit(1)
+bad = 0
+for bi, js in enumerate(blocks):
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+        f.write(js)
+        tmp = f.name
+    r = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+    os.unlink(tmp)
+    name = "موتورِ NQChart" if bi == 0 else f"JSِ اپ (بلاکِ {bi})"
+    if r.returncode == 0:
+        print(f"✓ سینتکسِ {name} ({len(js)//1024}KB) — تمیز")
+    else:
+        bad += 1
+        print(f"✗ خطای سینتکس در {name}:\n" + (r.stderr or "")[:1200])
+sys.exit(1 if bad else 0)

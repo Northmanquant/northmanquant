@@ -72,9 +72,10 @@ need = ("btnZin", "btnZout", "zoomStep", "btnFit", "btnFull", "btnNow",
         "btnWl", "wlRows", "switchSym", "restoreSym", "refreshWL",
         "TF_BIN", "SYM_NATIVE", "PRICE_DEC", "واچ‌لیست",
         "btnGrid", "gridEnter", "gridExit", "miniCycle", "loadMini",
-        "miniPoll", "gridRefill", "MINI_TFS", "gcell", "چندچارتی")
+        "miniPoll", "gridRefill", "MINI_TFS", "gcell", "چندچارتی",
+        "NQChart v1.0", "موتورِ چارتِ خودمان", "کانواسیِ نورث‌من‌کانت")
 if all(k in _html for k in need):
-    print("✓ زوم · زنده · ٪ · ⚙ · پروفایلِ حجم · ⏪ بازپخش · ☰ واچ‌لیست · ▦ چندچارتی — همه در خروجیِ موتور")
+    print("✓ زوم · زنده · ٪ · ⚙ · پروفایلِ حجم · ⏪ بازپخش · ☰ واچ‌لیست · ▦ چندچارتی · موتورِ خودمان — همه در خروجی")
 else:
     missing = [k for k in need if k not in _html]
     print(f"✗ در HTMLِ موتور نیست: {missing}")

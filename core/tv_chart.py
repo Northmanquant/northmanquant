@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""core/tv_chart.py — چارت موتور TradingView برای داشبورد (lightweight-charts v4.2)
+"""core/tv_chart.py — چارتِ سبکِ تریدینگ‌ویو برای داشبورد — موتورِ NQChartِ خودمان
 =====================================================================================
-نسخه‌ی ۳ — پکیج کامل ابزار و اندیکاتور:
+نسخه‌ی ۴ — موتورِ چارت ۱۰۰٪ از صفرِ خودمان نوشته شده (assets/nq-chart.js): کانواسِ خالص،
+بدونِ حتی یک خط کدِ بیرونی — نه lightweight-charts، نه CDN، نه وابستگی. پکیج کامل:
 
   ▸ تایم‌فریم‌سوئیچر داخل چارت — ۱۳ تایم‌فریم (1m تا 1M) با داده‌ی همگام از پایتون
   ▸ انواع چارت: کندل · توخالی · میله · خط · خط+نشانگر · پله‌ای · ناحیه · بیس‌لاین · هایکن‌آشی
@@ -34,7 +35,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-_LIB_PATH = Path(__file__).resolve().parent.parent / "assets" / "lightweight-charts.standalone.production.js"
+_LIB_PATH = Path(__file__).resolve().parent.parent / "assets" / "nq-chart.js"
 _LIB_CACHE: Optional[str] = None
 
 

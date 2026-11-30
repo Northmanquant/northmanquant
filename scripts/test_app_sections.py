@@ -6,15 +6,16 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
 
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 SECTION = "🎨 چارت خصوصی"
 
 # ---- ۱) رندرِ پیش‌فرض — تحلیل زنده (حالا بدونِ چارتِ جاسازی‌شده) -------------
-at = AppTest.from_file("app.py", default_timeout=300)
+at = AppTest.from_file(os.path.join(ROOT, "app.py"), default_timeout=300)
 at.run()
 if at.exception:
     print(f"✗ رندرِ پیش‌فرض (تحلیل زنده): {at.exception[0].value}")
@@ -67,9 +68,11 @@ need = ("btnZin", "btnZout", "zoomStep", "btnFit", "btnFull", "btnNow",
         "btnGear", "pdlg", "IND_P_DEF", "clearCalc", "saveIndP",
         "drawVP", "پروفایلِ حجمِ بازه‌ی دید",
         "btnReplay", "rpStartAt", "rpStep", "rpPlayPause", "rpExit", "rpReset",
-        "rbar", "rpSpd", "rpPos", "REPLAY_ARR", "بازپخش")
+        "rbar", "rpSpd", "rpPos", "REPLAY_ARR", "بازپخش",
+        "btnWl", "wlRows", "switchSym", "restoreSym", "refreshWL",
+        "TF_BIN", "SYM_NATIVE", "PRICE_DEC", "واچ‌لیست")
 if all(k in _html for k in need):
-    print("✓ زوم ＋/－ · داده‌ی زنده · ٪ · ⚙ پارامترها · پروفایلِ حجم · ⏪ بازپخش — همه در خروجیِ موتور")
+    print("✓ زوم · زنده · ٪ · ⚙ · پروفایلِ حجم · ⏪ بازپخش · ☰ واچ‌لیست — همه در خروجیِ موتور")
 else:
     missing = [k for k in need if k not in _html]
     print(f"✗ در HTMLِ موتور نیست: {missing}")

@@ -19,6 +19,7 @@
   ▸ روکش‌های خودکار قابل خاموش‌شدن از منوی اندیکاتورها: نواحی FVG/BVG · خطوط سیگنال (ورود/ضرر/هدف)
   ▸ لجند OHLCV + مقادیر زنده‌ی همه‌ی اندیکاتورها · مقیاس لگاریتمی · نواحی FVG/BVG
   ▸ چیپ قیمت لحظه‌ای + شمارش معکوس بسته‌شدن کندل (سبک تریدینگ‌ویو) · دکمه‌های بازه‌ی سریع
+  ▸ بازپخش کندل‌به‌کندل (Bar Replay) برای تمرین + واچ‌لیست با قیمتِ زنده و سوییچِ فوریِ نماد (Binance)
   ▸ رابط جمع‌وجور: تولبار باریک، محور زمان کم‌ارتفاع، پنل‌های فشرده — فضای بیشتری برای کندل‌ها
   ▸ بازنشانی نما · پرش به «الان» · تمام‌صفحه · اسکرین‌شات PNG (با رسم‌ها)
 
@@ -45,7 +46,7 @@ def _lib() -> str:
 
 _ZONES_JS = """
 function drawZones(){
-  if(S.tf!==DATA.base_tf || !ZONES.length || S.ind.zones===false) return;
+  if(!SYM_NATIVE || S.tf!==DATA.base_tf || !ZONES.length || S.ind.zones===false) return;
   const TIMES = CAND().map(a => a[0]);      // ثانیه — برای مکان‌یابی منطقی نواحی
   function logicalForTime(sec){
     let lo=0, hi=TIMES.length-1, best=null;
@@ -179,6 +180,15 @@ async function pickTf(el){
     if(ok && TFS[tf]){ closeMenus(); setTF(tf); }
     return;
   }
+  if(TF_BIN[tf]){   /* دریافتِ روی‌محور از Binance — نمادِ اصلی یا سوییچ‌شده، هر دو */
+    const lz = el.querySelector('.lzi'); if(lz) lz.textContent = '⏳';
+    toast('⏳ در حال گرفتن '+(TF_LBL[tf]||tf)+' از Binance…');
+    const rows = await fetchTf(tf);
+    if(rows && rows.length>1){ TFS[tf]=rows; closeMenus(); setTF(tf); return; }
+    toast('این بازه برای نمادِ فعلی از Binance در دسترس نیست');
+    if(lz) lz.textContent = '⇣';
+    return;
+  }
   toast('داده‌ی این تایم‌فریم در دسترس نیست');
 }
 function updTfBtn(){
@@ -187,6 +197,8 @@ function updTfBtn(){
 }
 const ZCOL = { bull:'38,166,154', bear:'239,83,80', bvg:'168,85,247' };
 const DEC = DATA.dec;
+let PRICE_DEC = DATA.dec;   /* پس از سوییچِ نماد از واچ‌لیست، از magnitudeِ قیمت حدس زده می‌شود */
+let SYM_NATIVE = true;      /* false = نمادِ سوییچ‌شده از واچ‌لیست — خطوط سیگنال/FVGِ پایتونی برداشته می‌شوند */
 function SK(k){ return 'nqtv:' + DATA.title + ':' + k; }
 function safeParse(s){ try{ return JSON.parse(s); }catch(e){ return null; } }
 
@@ -452,7 +464,8 @@ const chartMain = mkChart(document.getElementById('chart'), {
 });
 chartMain._el = document.getElementById('chart');
 
-const fmtP = v => v==null ? '—' : Number(v).toLocaleString('en-US',{minimumFractionDigits:DEC, maximumFractionDigits:DEC});
+const fmtP = v => v==null ? '—' : Number(v).toLocaleString('en-US',
+  {minimumFractionDigits:PRICE_DEC, maximumFractionDigits:(Math.abs(v)<0.5? Math.min(8,PRICE_DEC+4):PRICE_DEC)});
 function fmtV(v){ if(v==null) return '—';
   if(v>=1e9) return (v/1e9).toFixed(2)+'B'; if(v>=1e6) return (v/1e6).toFixed(2)+'M';
   if(v>=1e3) return (v/1e3).toFixed(2)+'K'; return v.toFixed(2); }
@@ -609,7 +622,7 @@ function rebuildMain(keepRange){
   for(const k in IND) IND[k]=null;
   const c = CAND(); if(c.length<2) return;
   const up='#26a69a', dn='#ef5350';
-  const pf = { type:'price', precision:DEC, minMove:Math.pow(10,-DEC) };
+  const pf = { type:'price', precision:PRICE_DEC, minMove:Math.pow(10,-PRICE_DEC) };
   volSeries = chartMain.addHistogramSeries({ priceScaleId:'vol', priceFormat:{type:'volume'},
     priceLineVisible:false, lastValueVisible:false });
   chartMain.priceScale('vol').applyOptions({ scaleMargins:{top:0.8, bottom:0} });
@@ -687,7 +700,7 @@ function rebuildMain(keepRange){
 
   priceLines = [];
   sigLines = [];
-  if(S.ind.plines!==false && S.tf===DATA.base_tf){
+  if(S.ind.plines!==false && S.tf===DATA.base_tf && SYM_NATIVE){
     for(const lv of DATA.levels){
       sigLines.push(mainSeries.createPriceLine({ price:lv.price, color:lv.color, lineWidth:1,
         lineStyle: lv.dash ? LightweightCharts.LineStyle.Dashed : LightweightCharts.LineStyle.Solid,
@@ -711,7 +724,7 @@ function applySigLines(){
   if(!mainSeries) return;
   for(const pl of sigLines){ try{ mainSeries.removePriceLine(pl); }catch(e){} }
   sigLines = [];
-  if(S.ind.plines!==false && S.tf===DATA.base_tf){
+  if(S.ind.plines!==false && S.tf===DATA.base_tf && SYM_NATIVE){
     for(const lv of DATA.levels){
       sigLines.push(mainSeries.createPriceLine({ price:lv.price, color:lv.color, lineWidth:1,
         lineStyle: lv.dash ? LightweightCharts.LineStyle.Dashed : LightweightCharts.LineStyle.Solid,
@@ -1661,9 +1674,9 @@ const LIVE_HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'
 const IV_BIN = {'15min':'15m','1hour':'1h','2hour':'2h','4hour':'4h','6hour':'6h','8hour':'8h','12hour':'12h','1day':'1d','1week':'1w'};
 const AGG_BIN = {'2min':['1m',2],'10min':['5m',2],'45min':['15m',3],'3hour':['1h',3],'2day':['1d',2],'3day':['1d',3]};
 const BIN_SYM = () => (DATA.symbol||'').split('/')[0].split('-').join('').toUpperCase();
-async function liveFetch(iv, limit){
+async function liveFetch(iv, limit, sym){
   for(const h of LIVE_HOSTS){
-    try{ const r = await fetch(h+'/api/v3/klines?symbol='+BIN_SYM()+'&interval='+iv+'&limit='+limit);
+    try{ const r = await fetch(h+'/api/v3/klines?symbol='+(sym||BIN_SYM())+'&interval='+iv+'&limit='+limit);
       if(!r.ok) continue;
       const j = await r.json();
       if(Array.isArray(j) && j.length)
@@ -1793,6 +1806,146 @@ function rpExit(){
   const fw=document.getElementById('rpFwd');  if(fw) fw.onclick=()=>rpStep(1);
   const bk=document.getElementById('rpBack'); if(bk) bk.onclick=()=>rpStep(-1);
   const pl=document.getElementById('rpPlay'); if(pl) pl.onclick=rpPlayPause;
+})();
+
+/* ---------- واچ‌لیستِ داخلِ چارت — قیمتِ زنده + ۲۴h + سوییچِ فوریِ نماد ---------
+   پنلِ ☰ در لبه‌ی چپِ چارت، سبکِ تریدینگ‌ویو: هر نماد با قیمتِ لحظه‌ای و درصدِ
+   ۲۴ساعته (Binance، هر ۱۵ ثانیه). کلیک روی نماد = سوییچِ فوریِ کلِ چارت با
+   دریافتِ کندل‌ها در همین مرورگر؛ با ردیفِ ★ به نمادِ اصلی و خطوط سیگنال/FVG
+   برمی‌گردی. لیستِ نمادها (+/－) در localStorage ذخیره می‌شود. */
+const TF_BIN = {'1min':['1m',1],'2min':['1m',2],'3min':['1m',3],'5min':['5m',1],'10min':['5m',2],
+  '15min':['15m',1],'30min':['15m',2],'45min':['15m',3],'1hour':['1h',1],'2hour':['1h',2],
+  '3hour':['1h',3],'4hour':['4h',1],'6hour':['1h',6],'8hour':['1h',8],'12hour':['1h',12],
+  '1day':['1d',1],'2day':['1d',2],'3day':['1d',3],'1week':['1w',1],'1month':['1M',1]};
+const IV_SEC = {'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
+async function fetchTf(tf){
+  const spec=TF_BIN[tf]; if(!spec) return null;
+  const rows=await liveFetch(spec[0], 1000);
+  if(!rows || !rows.length) return null;
+  if(spec[1]===1) return rows;
+  const ms=(IV_SEC[spec[0]]||60)*spec[1];
+  const m=new Map();
+  for(const r of rows){ const t=Math.floor(r[0]/ms)*ms; const b=m.get(t);
+    if(!b) m.set(t,[t,r[1],r[2],r[3],r[4],r[5]]);
+    else { if(r[2]>b[2]) b[2]=r[2]; if(r[3]<b[3]) b[3]=r[3]; b[4]=r[4]; b[5]+=(r[5]||0); } }
+  return Array.from(m.values()).sort((a,b)=>a[0]-b[0]);
+}
+function autoDec(p){ const a=Math.abs(p||1);
+  return a<0.01? 8 : a<0.1? 6 : a<1? 5 : a<100? 3 : 2; }
+const WL0 = { sep:(DATA.symbol||'').indexOf('/')>=0? '/':'-', q:'USDT',
+  origSym:DATA.symbol, origBase:(DATA.symbol||'').split('/')[0].split('-')[0],
+  backed:false, tfs:null, levels:null, title:null };
+let WL = safeParse(localStorage.getItem(SK('wl')));
+if(!Array.isArray(WL) || !WL.length || !WL.every(x=>typeof x==='string'))
+  WL = ['BTC','ETH','SOL','XRP','BNB','DOGE','ADA'];
+let wlOpen=false;
+function wlNorm(s){ return (s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USDT$/,''); }
+function wlPairOf(b){ return b+WL0.sep+WL0.q; }
+function wlRepaint(){ buildIdx(); clearCalc();
+  chartMain.applyOptions({watermark:{text:DATA.symbol}});
+  rebuildMain(false); rebuildAllPanes(); buildTfBtns(); updTfBtn(); updateTitle();
+  if(window.__nqAlertSwap) window.__nqAlertSwap();
+  const c=CAND(); const n=c.length; const win=Math.min(DATA.initial_bars,n);
+  chartMain.timeScale().setVisibleLogicalRange({from:Math.max(0,n-win-2), to:n+4});
+  const a=c[c.length-1];
+  if(a){ setLegend({t:a[0],o:a[1],h:a[2],l:a[3],c:a[4],v:a[5]}); setIndLegend(a[0]); updatePaneLegends(a[0]); } }
+async function switchSym(sym){
+  const base=wlNorm(sym);
+  if(!base) return;
+  if(base===WL0.origBase && SYM_NATIVE) return;
+  const spec=TF_BIN[S.tf];
+  if(!spec){ toast('برای سوییچِ نماد، اول روی یک تایم‌فریمِ دقیقه/ساعت/روز برو'); return; }
+  if(REPLAY) rpExit();
+  toast('⏳ در حال گرفتن '+wlPairOf(base)+' از Binance…');
+  let rows=await liveFetch(spec[0], 1000, base+WL0.q);
+  if(!rows || rows.length<2){ toast('✕ '+wlPairOf(base)+' در Binance پیدا نشد'); return; }
+  if(!WL0.backed){ WL0.backed=true; WL0.tfs=Object.assign({},TFS);
+    WL0.levels=DATA.levels; WL0.title=DATA.title; }
+  if(spec[1]>1){ const ms=(IV_SEC[spec[0]]||60)*spec[1]; const m=new Map();
+    for(const r of rows){ const t=Math.floor(r[0]/ms)*ms; const b=m.get(t);
+      if(!b) m.set(t,[t,r[1],r[2],r[3],r[4],r[5]]);
+      else { if(r[2]>b[2]) b[2]=r[2]; if(r[3]<b[3]) b[3]=r[3]; b[4]=r[4]; b[5]+=(r[5]||0); } }
+    rows=Array.from(m.values()).sort((a,b)=>a[0]-b[0]); }
+  for(const k in TFS) delete TFS[k];
+  TFS[S.tf]=rows;
+  for(const k in SECS_CACHE) delete SECS_CACHE[k];
+  DATA.symbol=wlPairOf(base); DATA.title=DATA.symbol+' · '+S.tf; DATA.levels=[];
+  SYM_NATIVE=false; PRICE_DEC=autoDec(rows[rows.length-1][4]);
+  DRAWINGS = loadDraw().map(normDraw); UNDOS=[]; REDOS=[]; selIdx=-1; drag=null;
+  wlRepaint();
+  toast('✓ '+DATA.symbol+' — منبعِ زنده: Binance؛ با ★ به نمادِ اصلی برمی‌گردی');
+  refreshWL();
+}
+function restoreSym(){
+  if(!WL0.backed || SYM_NATIVE) return;
+  if(REPLAY) rpExit();
+  for(const k in TFS) delete TFS[k];
+  Object.assign(TFS, WL0.tfs);
+  if(!TFS[S.tf]) S.tf=DATA.base_tf;
+  DATA.symbol=WL0.origSym; DATA.title=WL0.title; DATA.levels=WL0.levels;
+  SYM_NATIVE=true; PRICE_DEC=DATA.dec;
+  for(const k in SECS_CACHE) delete SECS_CACHE[k];
+  DRAWINGS = loadDraw().map(normDraw); UNDOS=[]; REDOS=[]; selIdx=-1; drag=null;
+  wlRepaint();
+  toast('↩ برگشت به '+DATA.symbol+' — خطوط سیگنال و FVG برگشتند');
+  refreshWL();
+}
+async function refreshWL(){
+  if(!wlOpen) return;
+  const el=document.getElementById('wlRows'); if(!el) return;
+  const bases = SYM_NATIVE? WL : [WL0.origBase].concat(WL.filter(b=>b!==WL0.origBase));
+  const q = encodeURIComponent(JSON.stringify(bases.map(b=>b+WL0.q)));
+  let arr=null;
+  for(const h of LIVE_HOSTS){
+    try{ const r=await fetch(h+'/api/v3/ticker/24hr?symbols='+q);
+      if(r.ok){ const j=await r.json(); if(Array.isArray(j) && j.length){ arr=j; break; } } }catch(e){}
+  }
+  if(!arr){ el.innerHTML='<div class="wle">دریافتِ قیمت‌ها ناموفق — شبکه را چک کن</div>'; return; }
+  const byS={}; for(const t of arr) byS[t.symbol]=t;
+  let h='';
+  if(!SYM_NATIVE)
+    h+='<div class="wl-r wl0" data-b=""><span class="wl-sym">★ '+WL0.origSym+'</span>'
+      +'<span class="wl-tag">اصلی</span></div>';
+  for(const b of bases){
+    const t=byS[b+WL0.q]; if(!t) continue;
+    const px=parseFloat(t.lastPrice), ch=parseFloat(t.priceChangePercent);
+    const cls= ch>=0? 'up':'dn';
+    const pxs = px>=1000? px.toLocaleString('en-US',{maximumFractionDigits:1})
+              : px>=1?    px.toLocaleString('en-US',{maximumFractionDigits:3})
+              :           px.toLocaleString('en-US',{maximumFractionDigits:6});
+    h+='<div class="wl-r" data-b="'+b+'"><span class="wl-sym">'+b+'<i>·'+WL0.q+'</i></span>'
+      +'<span class="wl-px '+cls+'">'+pxs+'</span>'
+      +'<span class="wl-ch '+cls+'">'+(ch>=0?'+':'')+ch.toFixed(2)+'%</span></div>';
+  }
+  el.innerHTML=h;
+  for(const r of el.querySelectorAll('.wl-r')) r.onclick=()=>{
+    const b=r.dataset.b;
+    if(!b) restoreSym(); else switchSym(b);
+  };
+}
+setInterval(refreshWL, 15000);
+(function wlWire(){
+  const btn=document.getElementById('btnWl'); if(!btn) return;
+  btn.onclick=()=>{ wlOpen=!wlOpen; btn.classList.toggle('active',wlOpen);
+    document.getElementById('wl').style.display=wlOpen? 'flex':'none';
+    if(wlOpen) refreshWL(); };
+  const cl=document.getElementById('wlClose');
+  if(cl) cl.onclick=()=>{ wlOpen=false; document.getElementById('wl').style.display='none';
+    btn.classList.remove('active'); };
+  const inp=document.getElementById('wlIn');
+  if(inp) inp.addEventListener('keydown', e=>{
+    if(e.key!=='Enter') return;
+    const b=wlNorm(inp.value); if(!b){ toast('نماد را بنویس — مثل ETH'); return; }
+    inp.value=''; switchSym(b);
+  });
+  const ad=document.getElementById('wlAdd');
+  if(ad) ad.onclick=()=>{
+    const b=wlNorm(document.getElementById('wlIn').value);
+    if(!b){ toast('اول در کادرِ بالا نماد بنویس — مثل SOL'); return; }
+    if(!WL.includes(b)){ WL.push(b); if(WL.length>30) WL=WL.slice(-30);
+      try{ localStorage.setItem(SK('wl'), JSON.stringify(WL)); }catch(e){} }
+    document.getElementById('wlIn').value=''; refreshWL();
+  };
 })();
 
 /* ---------- نوار پایین به سبک تریدینگ‌ویو: رنج‌های سریع + SELL/BUY + ساعت زنده ------ */
@@ -2185,6 +2338,8 @@ _ALERT_JS = """
      سراسری را صدا می‌زنند — بدون این پل ReferenceError می‌داد، هشدار اصلاً ثبت
      نمی‌شد و کلیک روی چارت بی‌صدا کرش می‌کرد (باگ «هیچی نشون داده نمی‌شه») */
   window.addAlert=addAlert; window.removeAlert=removeAlert; window.alertHit=alertHit;
+  /* سوییچِ نماد از واچ‌لیست: هشدارهای نمادِ تازه از localStorage دوباره خوانده می‌شود */
+  window.__nqAlertSwap = function(){ ALERTS = loadAl().slice(0,100); updateBadge(); };
 
   /* ---------- همگام‌سازی ابری هشدارها (Supabase — اختیاری) ---------- */
   (function(){
@@ -2376,6 +2531,33 @@ a[href*="tradingview.com"]:hover{opacity:0.7;}
 #rpSpd{background:#0e1117;border:1px solid rgba(148,163,184,0.35);border-radius:6px;color:#e2e8f0;
   font:600 10.5px Tahoma,sans-serif;padding:3px 4px;cursor:pointer;}
 #rpPos{font:600 10.5px/1 ui-monospace,monospace;color:#8ea1c0;padding:0 6px;direction:rtl;white-space:nowrap;}
+#wl{display:none;position:absolute;top:34px;bottom:30px;left:0;width:212px;z-index:45;
+  flex-direction:column;background:#131722;border-right:1px solid rgba(148,163,184,0.18);
+  box-shadow:6px 0 18px rgba(0,0,0,0.35);}
+#wlHead{display:flex;align-items:center;justify-content:space-between;padding:7px 10px 5px;
+  border-bottom:1px solid rgba(148,163,184,0.14);}
+#wlHead>span{font:700 11px Tahoma,sans-serif;color:#e2e8f0;}
+#wlBtns button{all:unset;cursor:pointer;color:#8ea1c0;font:700 12px/1 ui-monospace,monospace;
+  padding:2px 5px;border-radius:5px;}
+#wlBtns button:hover{background:rgba(148,163,184,0.12);color:#e2e8f0;}
+#wlSearch{padding:6px 8px;border-bottom:1px solid rgba(148,163,184,0.14);}
+#wlIn{width:100%;box-sizing:border-box;background:#0e1117;border:1px solid rgba(148,163,184,0.3);
+  border-radius:6px;color:#e2e8f0;font:11px Tahoma,sans-serif;padding:5px 7px;direction:rtl;}
+#wlIn::placeholder{color:#78849e;}
+#wlRows{flex:1;overflow-y:auto;direction:rtl;}
+.wl-r{display:flex;align-items:center;gap:7px;padding:7px 10px;cursor:pointer;
+  border-bottom:1px solid rgba(148,163,184,0.07);}
+.wl-r:hover{background:rgba(148,163,184,0.08);}
+.wl-r.wl0{background:rgba(41,98,255,0.10);}
+.wl-sym{flex:1;font:700 10.5px ui-monospace,monospace;color:#e2e8f0;white-space:nowrap;}
+.wl-sym i{font-style:normal;color:#78849e;font-weight:600;}
+.wl-px{font:600 10.5px ui-monospace,monospace;}
+.wl-ch{font:700 9.5px ui-monospace,monospace;min-width:44px;text-align:left;}
+.wl-px.up,.wl-ch.up{color:#26a69a;}
+.wl-px.dn,.wl-ch.dn{color:#ef5350;}
+.wl-tag{font:700 9px Tahoma,sans-serif;color:#5b8def;background:rgba(41,98,255,0.15);
+  border-radius:4px;padding:2px 5px;white-space:nowrap;}
+.wle{padding:12px 10px;font:11px/1.8 Tahoma,sans-serif;color:#8ea1c0;}
 #btnAlert{font-size:12.5px;line-height:1;}
 #selX{position:absolute;z-index:9;display:none;width:22px;height:22px;padding:0;
   text-align:center;border-radius:50%;border:1px solid rgba(239,83,80,0.75);cursor:pointer;
@@ -2383,7 +2565,7 @@ a[href*="tradingview.com"]:hover{opacity:0.7;}
   box-shadow:0 2px 8px rgba(0,0,0,0.45);user-select:none;}
 #selX:hover{background:#ff6b66;}
 @media (max-width:700px){ .tb-label{display:none;} .menu{min-width:190px;} #tzt{display:none;}
-  .bb-sell,.bb-buy{padding:3px 6px;} #clock{font-size:10px;} }
+  .bb-sell,.bb-buy{padding:3px 6px;} #clock{font-size:10px;} #wl{width:168px;} }
 """
 
 
@@ -2439,6 +2621,7 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
         '<button class="tb-btn" id="btnType">🕯 <span class="tb-label" id="typeLbl">کندل</span> ▾</button>'
         '<button class="tb-btn" id="btnInd">ƒ<span class="tb-label"> اندیکاتورها</span> ▾</button>'
         '<button class="tb-btn" id="btnTools">📐<span class="tb-label"> ابزارها</span> ▾</button>'
+        '<button class="tb-btn" id="btnWl" title="واچ‌لیست — قیمتِ زنده، ۲۴h و سوییچِ فوریِ نماد (Binance)">☰</button>'
         '<button class="tb-btn live" id="btnLive" title="داده‌ی زنده — آخرین کندل هر ۱۰ ثانیه از صرافی به‌روز می‌شود">زنده</button>'
         '<button class="tb-btn" id="btnLog" title="مقیاس لگاریتمی">log</button>'
         '<button class="tb-btn" id="btnPct" title="مقیاسِ درصدی — نسبت به اولین قیمتِ بازه">٪</button>'
@@ -2502,6 +2685,11 @@ def build_tv_chart_html(*, candles: List[List[Any]], tfs: Dict[str, List[List[An
         '<button class="bb-buy" id="bbBuy" title="شروع ابزار پوزیشن خرید (۳ کلیک)">BUY</button>'
         '<span id="clock">--:--:--</span><span id="tzt">UTC+3:30</span>'
         '</div>'
+        '</div>'
+        '<div id="wl">'
+        '<div id="wlHead"><span>واچ‌لیست</span><span id="wlBtns"><button id="wlAdd" title="افزودنِ نمادِ کادرِ بالا به لیست">＋</button><button id="wlClose" title="بستن">✕</button></span></div>'
+        '<div id="wlSearch"><input id="wlIn" placeholder="نماد… مثل ETH یا ETH-USDT"></div>'
+        '<div id="wlRows"><div class="wle">برای دیدنِ قیمت‌ها پنل باز بماند — هر ۱۵ ثانیه به‌روز می‌شود</div></div>'
         '</div>'
         '<div class="menu" id="menuInd"></div>'
         '<div class="menu" id="menuTools"></div>'

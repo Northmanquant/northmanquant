@@ -1,6 +1,6 @@
 {
- "ts_utc": "2026-12-06T18:21:03+00:00",
- "ts_tehran": "2026-12-06T21:51:03+03:30",
+ "ts_utc": "2026-12-07T00:45:20+00:00",
+ "ts_tehran": "2026-12-07T04:15:20+03:30",
  "exchange": "OKX",
  "intervals": [
   "1hour",
@@ -508,11 +508,65 @@
   {
    "symbol": "STRK-USDT",
    "interval": "1day",
+   "active": false,
+   "mode": "fade",
+   "side": 0,
+   "confidence": 0,
+   "why": "دروازه‌ی کیفیت سیگنال سیگنال را متوقف کرد: ریسکِ درصدیِ طرح نامعتبر یا غیرمنطقی است (باید "
+  },
+  {
+   "symbol": "SHIB-USDT",
+   "interval": "1hour",
+   "active": false,
+   "mode": "",
+   "side": 0,
+   "confidence": 0,
+   "why": "هیچ ستاپ معتبری فعال نیست"
+  },
+  {
+   "symbol": "SHIB-USDT",
+   "interval": "4hour",
+   "active": false,
+   "mode": "",
+   "side": 0,
+   "confidence": 0,
+   "why": "هیچ ستاپ معتبری فعال نیست"
+  },
+  {
+   "symbol": "SHIB-USDT",
+   "interval": "1day",
+   "active": false,
+   "mode": "",
+   "side": 0,
+   "confidence": 0,
+   "why": "هیچ ستاپ معتبری فعال نیست"
+  },
+  {
+   "symbol": "ELSA-USDT",
+   "interval": "1hour",
    "active": true,
    "mode": "fade",
    "side": -1,
-   "confidence": 50,
-   "why": "ستاپ «برگشت از اشباع» — روی همین نماد/تایم‌فریم: 14 معامله‌ی تست‌شده، TP1 قبل از SL در 50٪"
+   "confidence": 54,
+   "why": "ستاپ «برگشت از اشباع» — روی همین نماد/تایم‌فریم: 13 معامله‌ی تست‌شده، TP1 قبل از SL در 54٪"
+  },
+  {
+   "symbol": "ELSA-USDT",
+   "interval": "4hour",
+   "active": false,
+   "mode": "",
+   "side": 0,
+   "confidence": 0,
+   "why": "هیچ ستاپ معتبری فعال نیست"
+  },
+  {
+   "symbol": "ELSA-USDT",
+   "interval": "1day",
+   "active": false,
+   "mode": "",
+   "side": 0,
+   "confidence": 0,
+   "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
    "symbol": "EVAA-USDT",
@@ -539,10 +593,10 @@
    "mode": "",
    "side": 0,
    "confidence": 0,
-   "why": "دروازه‌ی کیفیت سیگنال سیگنال را متوقف کرد: تاریخچه خیلی کوتاه است (63 کندل < حداقلِ 90)؛ ("
+   "why": "دروازه‌ی کیفیت سیگنال سیگنال را متوقف کرد: تاریخچه خیلی کوتاه است (64 کندل < حداقلِ 90)؛ ("
   },
   {
-   "symbol": "SHIB-USDT",
+   "symbol": "NVDAX-USDT",
    "interval": "1hour",
    "active": false,
    "mode": "",
@@ -551,7 +605,7 @@
    "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
-   "symbol": "SHIB-USDT",
+   "symbol": "NVDAX-USDT",
    "interval": "4hour",
    "active": false,
    "mode": "",
@@ -560,67 +614,10 @@
    "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
-   "symbol": "SHIB-USDT",
+   "symbol": "NVDAX-USDT",
    "interval": "1day",
    "active": false,
-   "mode": "",
-   "side": 0,
-   "confidence": 0,
-   "why": "هیچ ستاپ معتبری فعال نیست"
-  },
-  {
-   "symbol": "ALGO-USDT",
-   "interval": "1hour",
-   "active": false,
-   "mode": "fade",
-   "side": 0,
-   "confidence": 0,
-   "why": "ستاپ «برگشت از اشباع» فعال شده ولی روی همین نماد/تایم‌فریم در تست walk-forward لبه ندارد"
-  },
-  {
-   "symbol": "ALGO-USDT",
-   "interval": "4hour",
-   "active": false,
-   "mode": "fade",
-   "side": 0,
-   "confidence": 0,
-   "why": "ستاپ «برگشت از اشباع» فعال شده ولی روی همین نماد/تایم‌فریم در تست walk-forward لبه ندارد"
-  },
-  {
-   "symbol": "ALGO-USDT",
-   "interval": "1day",
-   "active": false,
-   "mode": "",
-   "side": 0,
-   "confidence": 0,
-   "why": "هیچ ستاپ معتبری فعال نیست"
-  },
-  {
-   "symbol": "ELSA-USDT",
-   "interval": "1hour",
-   "active": false,
-   "mode": "",
-   "side": 0,
-   "confidence": 0,
-   "why": "هیچ ستاپ معتبری فعال نیست"
-  },
-  {
-   "symbol": "ELSA-USDT",
-   "interval": "4hour",
-   "active": false,
-   "mode": "",
-   "side": 0,
-   "confidence": 0,
-   "why": "هیچ ستاپ معتبری فعال نیست"
-  },
-  {
-   "symbol": "ELSA-USDT",
-   "interval": "1day",
-   "active": false,
-   "mode": "",
-   "side": 0,
-   "confidence": 0,
-   "why": "هیچ ستاپ معتبری فعال نیست"
+   "why": "ValueError: کندل کافی برای این نماد/صرافی برنگشت."
   },
   {
    "symbol": "UNI-USDT",
@@ -677,7 +674,7 @@
    "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
-   "symbol": "NVDAX-USDT",
+   "symbol": "NVDAON-USDT",
    "interval": "1hour",
    "active": false,
    "mode": "",
@@ -686,7 +683,7 @@
    "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
-   "symbol": "NVDAX-USDT",
+   "symbol": "NVDAON-USDT",
    "interval": "4hour",
    "active": false,
    "mode": "",
@@ -695,22 +692,22 @@
    "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
-   "symbol": "NVDAX-USDT",
+   "symbol": "NVDAON-USDT",
    "interval": "1day",
    "active": false,
    "why": "ValueError: کندل کافی برای این نماد/صرافی برنگشت."
   },
   {
-   "symbol": "ENA-USDT",
+   "symbol": "ALGO-USDT",
    "interval": "1hour",
    "active": false,
-   "mode": "",
+   "mode": "pullback",
    "side": 0,
    "confidence": 0,
-   "why": "هیچ ستاپ معتبری فعال نیست"
+   "why": "ستاپ «پولبک در روند» فعال شده ولی روی همین نماد/تایم‌فریم در تست walk-forward لبه ندارد"
   },
   {
-   "symbol": "ENA-USDT",
+   "symbol": "ALGO-USDT",
    "interval": "4hour",
    "active": false,
    "mode": "",
@@ -719,7 +716,7 @@
    "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
-   "symbol": "ENA-USDT",
+   "symbol": "ALGO-USDT",
    "interval": "1day",
    "active": false,
    "mode": "",
@@ -770,7 +767,7 @@
    "why": "ValueError: کندل کافی برای این نماد/صرافی برنگشت."
   },
   {
-   "symbol": "NVDAON-USDT",
+   "symbol": "MUX-USDT",
    "interval": "1hour",
    "active": false,
    "mode": "",
@@ -779,16 +776,13 @@
    "why": "هیچ ستاپ معتبری فعال نیست"
   },
   {
-   "symbol": "NVDAON-USDT",
+   "symbol": "MUX-USDT",
    "interval": "4hour",
    "active": false,
-   "mode": "",
-   "side": 0,
-   "confidence": 0,
-   "why": "هیچ ستاپ معتبری فعال نیست"
+   "why": "ValueError: کندل کافی برای این نماد/صرافی برنگشت."
   },
   {
-   "symbol": "NVDAON-USDT",
+   "symbol": "MUX-USDT",
    "interval": "1day",
    "active": false,
    "why": "ValueError: کندل کافی برای این نماد/صرافی برنگشت."

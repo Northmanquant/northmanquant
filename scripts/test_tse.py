@@ -453,11 +453,16 @@ def t_nav_groups_consistency():
         assert pid in by_id
         path = by_id[pid][1]
         assert os.path.exists(os.path.join(BASE_DIR, path)), f"missing page file: {path}"
-    # سه بخش جدای کریپتو/بورس ایران/فارکس
-    assert len(I.NAV_GROUPS) == 3
-    assert I.NAV_GROUPS[0][2] == ["main", "p1", "p2", "p4", "p5", "p10", "p9"]  # کریپتو + اتاق تیم + فرصت‌های رایگان
-    assert I.NAV_GROUPS[1][2] == ["p6", "p7"]                          # بورس ایران
-    assert I.NAV_GROUPS[2][2] == ["p3", "p8"]                          # فارکس + تقویم اقتصادی
+    # به درخواستِ کاربر فقط کریپتو (داشبورد/قیمت‌های زنده/اتاق تیم) در منو ماند
+    assert len(I.NAV_GROUPS) == 1
+    assert I.NAV_GROUPS[0][2] == ["main", "p1", "p10"]
+    # صفحه‌های حذف‌شده از منو — فایل‌شان برای دسترسیِ مستقیم ماند
+    for pid in ("p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"):
+        assert pid not in ids, f"{pid} باید از منو حذف شده باشد"
+    for rel in ("pages/2_Live_Trading.py", "pages/3_Forex_Brokers.py", "pages/4_Agent_Arena.py",
+                "pages/5_Agent_Lab.py", "pages/6_TSE_Market.py", "pages/7_TSE_Paper.py",
+                "pages/8_Econ_Calendar.py", "pages/9_Free_Opportunities.py"):
+        assert os.path.exists(os.path.join(BASE_DIR, rel)), f"page file باید بماند: {rel}"
 
 
 def t_compile():

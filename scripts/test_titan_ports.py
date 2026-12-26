@@ -407,12 +407,11 @@ def t_wilson_in_stats():
 
 # ---------------------------------------------------------------- nav
 def t_nav_p8():
+    # تقویم اقتصادی و فارکس به درخواستِ کاربر از منو حذف شدند — فایلِ صفحه‌ها ماند
     ids = {pid for pid, *_ in I.NAV_PAGES}
-    assert "p8" in ids
-    p8 = next(x for x in I.NAV_PAGES if x[0] == "p8")
-    assert os.path.exists(os.path.join(BASE_DIR, p8[1])), p8[1]
-    forex = next(g for g in I.NAV_GROUPS if g[0].startswith("💱"))
-    assert "p8" in forex[2] and "p3" in forex[2]
+    assert "p8" not in ids and "p3" not in ids
+    assert os.path.exists(os.path.join(BASE_DIR, "pages/8_Econ_Calendar.py"))
+    assert os.path.exists(os.path.join(BASE_DIR, "pages/3_Forex_Brokers.py"))
     all_ids = [pid for _, _, pids in I.NAV_GROUPS for pid in pids]
     assert len(all_ids) == len(set(all_ids)), "no page duplicated across groups"
 

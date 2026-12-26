@@ -275,8 +275,8 @@ for bad in ("فارم", "ماین", "farm", "mining", "llama", "honest_pools", "
             "t_farm", "t_mine", "fetch_llama"):
     ok(bad not in _pg_txt.lower(), f"ردِ حذف‌شده در صفحه نیست: «{bad}»")
 _i18 = (ROOT / "core" / "i18n.py").read_text(encoding="utf-8")
-ok('"p9", "pages/9_Free_Opportunities.py"' in _i18, "صفحه‌ی تازه در NAV_PAGES ثبت شده")
-ok("فرصت‌های رایگان" in _i18, "برچسبِ تازه‌ی منو: «فرصت‌های رایگان»")
+ok('"p9", "pages/9_Free_Opportunities.py"' not in _i18, "فرصت‌های رایگان از منو حذف شد (به درخواستِ کاربر)")
+ok("فرصت‌های رایگان" not in _i18, "برچسبِ «فرصت‌های رایگان» هم از منو حذف شده")
 ok("فارم و ماینینگ" not in _i18, "برچسبِ قدیمیِ «فارم و ماینینگ» از منو حذف شده")
 
 print(f"\n===== نتیجه: {_PASS} سبز / {_FAIL} قرمز =====")

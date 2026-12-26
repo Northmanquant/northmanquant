@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""test_grok_terminal.py — تستِ بخشِ «ترمینالِ گروک‌بات» (p13)
-============================================================
-بازسازیِ کاملِ داشبوردِ اسکرین‌شاتِ کاربر باید کامل باشد: همه‌ی مؤلفه‌های عکس
-در HTML هستند، صفحه در منو ثبت است، و تیکِ نمایشی عددها را درست جلو می‌برد."""
-import ast
+"""test_grok_terminal.py — تستِ بخشِ «Northmanquant Terminal» (p13)
+===================================================================
+میزِ عامل‌های زنده: صفحه در منو ثبت است، داشبورد از state واقعی رندر می‌شود
+(با sample_viewِ تستی و حالتِ خالیِ صادقانه)، هیچ ردی از برندِ قدیمی نیست و
+رندرِ واقعیِ AppTest بدونِ exception است — و در حالتِ اولیه هیچ شبکه‌ای نمی‌خواهد."""
 import os
 import py_compile
 import sys
@@ -24,7 +24,7 @@ def ok(cond, msg):
 
 
 print("— compile —")
-for rel in ("core/grok_terminal.py", "pages/13_Grok_Terminal.py"):
+for rel in ("core/grok_terminal.py", "pages/13_Grok_Terminal.py", "core/agent_desk.py"):
     py_compile.compile(os.path.join(ROOT, rel), doraise=True)
     ok(True, f"کامپایل: {rel}")
 
@@ -36,68 +36,58 @@ p13 = next(p for p in I.NAV_PAGES if p[0] == "p13")
 ok(p13[1] == "pages/13_Grok_Terminal.py" and os.path.exists(os.path.join(ROOT, p13[1])),
    "مسیرِ p13 درست و فایل موجود است")
 ok("p13" in I.NAV_GROUPS[0][2], "p13 در گروهِ کریپتو است")
+ok(p13[3] == "Northmanquant", "برچسبِ منو = Northmanquant")
 
 print("— محتوای صفحه —")
 _pg = open(os.path.join(ROOT, "pages", "13_Grok_Terminal.py"), encoding="utf-8").read()
 ok('nav_remember("13_Grok_Terminal")' in _pg, "nav_remember ثبت شده (ماندگاریِ رفرش)")
 ok('setup_i18n(page="p13")' in _pg, "setup_i18n با p13")
-ok("paper" in _pg and "اتصال" in _pg, "هشدارِ paper/بدونِ اتصال در صفحه هست")
+ok("agent_desk" in _pg and "run_identify" in _pg, "موتورِ زنده در صفحه وصل است")
+ok("run_every" in _pg and "fragment" in _pg, "fragmentِ زندهٔ ۳۰ثانیه‌ای")
+ok("text_input" in _pg, "ورودیِ ارز برای شناسایی")
+ok("paper" in _pg and "واقعی" in _pg, "هشدارِ paper-روی-دادهٔ-واقعی")
 
-print("— همه‌ی مؤلفه‌های عکس در HTML —")
+print("— داشبورد از state واقعی (sample_viewِ تستی) —")
 from core import grok_terminal as GT  # noqa: E402
-html = GT.build_html(0)
-need = ["Northmanquant", "sol-desk v2", "running · 03:09:26",
-        "one prompt · six agents · hard handoffs", "RISK · LOSERS $PIPPIP",
-        "$876.67", "$407.07", "28 trades · 12 W · 8 L",
-        "northmanquant — sol-desk — six agents — hard handoffs", "$BCoriki.1x · paper ✓ · live",
+html = GT.build_html(GT.sample_view())
+need = ["Northmanquant", "agent-desk v2", "running · 00:41:12",
+        "RISK · paper · stop −8% · trail +12%", "one coin in · seven agents · real data",
+        "$431.87", "paper seed $407.07", "1 trades · 1 W · 0 L",
         "SCOUT", "FILTER", "ANALYST", "EXECUTOR", "RISK", "LOGGER", "YOU",
-        "finds fresh Solana pairs", "kills what fails the rules", "scores what's left 0–100",
-        "places the trades", "guards every entry", "writes everything down",
-        "phone on charge · went to sleep", "phone charging 98%",
-        "$KIKIKI", "$MODEE", "$GUMBO", "$PEEL", "$D0OMX", "IDLE",
-        "2.1 pairs/min", "658 seen", "658 killed", "82 scored", "22 trades", "22 stops",
-        "#738", "REMOVE", "PAUSE",
-        "FILTER · 8 HARD RULES", "mint / freeze revoked", "LP burned or locked",
-        "liquidity ≥ $40k", "top 10 holders ≤ 30%", "bundled wallets &lt; 5%",
-        "checking $Z0RBI · rule 2/8",
-        "ANALYST · SCORE 0–100", "momentum", "unique buyers", "smart wallets",
-        "scoring", "EXECUTOR · RISK · POSITION", "illustrative",
-        "TRAILING", "$82.02 (8%)", "-8%", "trail on · lock under peak", "+$89.0%",
-        "+150 trail", "entry",
-        "STATS FROM THE NIGHT", "paper runs first", "665", "606", "81%",
-        "12 W / 8 L", "-$4.77", "+$118.03",
-        "one result ≠ net typical", "memecoins are extremely high risk",
-        "you can lose everything", "not financial advice",
-        "tail -f night.log", "line #790", "02:14:35", "$ZIZI", "$PIPLOF",
-        "$SCK0ME", "$YAYA", "$PIPPA", "trail 11%"]
+        "LIVE FLOW", "$SOL", "+6.2% 24h", "PIPELINE · SIX AGENTS · REAL COUNTS",
+        "312 seen", "5 killed", "FILTER · 8 HARD RULES · REAL VALUES",
+        "نقدشوندگی ≥ $10M", "RSI(14)", "checking $SOL", "8/8 rules ok",
+        "ANALYST · SCORE 0–100 · REAL", "momentum", "liquidity rank", "score", "64",
+        "EXECUTOR · RISK · POSITION", "trailing stop", "$SOL", "TRAILING" if False else "ARMED",
+        "entry (real)", "stop (live)", "pnl (live px)", "+1.8%",
+        "STATS FROM THE DESK", "pairs scanned", "wins / losses", "best trade (real)",
+        "not financial advice", "tail -f night.log", "line #12",
+        "2026-12-26T10:31:02Z", "no fake numbers, no real orders"]
 miss = [k for k in need if k not in html]
-ok(not miss, f"همه‌ی {len(need)} مؤلفه‌ی عکس در HTML هست" + (f" — نیست: {miss}" if miss else ""))
-ok("Grok Bot" not in html and "grok-bot" not in html,
-   "برندِ قدیمی حذف شده — به درخواستِ کاربر نامِ بخش شد Northmanquant")
+ok(not miss, f"همه‌ی {len(need)} مؤلفه در HTML هست" + (f" — نیست: {miss}" if miss else ""))
+ok("<span class='gk-title'>Northmanquant" in html, "تیترِ دو‌رنگِ سرصفحه: Northmanquant Terminal")
+ok("Grok Bot" not in html and "grok-bot" not in html, "برندِ قدیمی حذف شده — نام = Northmanquant")
+ok("$876.67" not in html and "28 trades" not in html, "عددهای نمایشیِ عکس دیگر در خروجیِ واقعی نیستند")
 
-print("— تیکِ نمایشی (بدونِ اتصال) —")
-h3 = GT.build_html(3)
-ok("running · 03:10:26" in h3, "تایمر با ۳ تیک ۶۰ ثانیه جلو رفته (03:10:26)")
-ok("#741" in h3 and "line #793" in h3, "شماره‌ی خطِ لاگر و لاگ جلو رفته")
-ok("664 seen" in h3, "شمارنده‌ی SCOUT با تیک جلو رفته")
-ok("03:00:15" in h3 and "rule 6: top-10 ≤ 30% — killed" in h3, "خطِ تازه‌ی لاگ اضافه شده")
-ok("02:14:35" in h3, "لاگِ اصلیِ عکس دست‌نخورده مانده")
+print("— حالتِ خالی = صادقانه، نه ساختگی —")
+empty = GT.build_html({})
+ok("no live scan yet" in empty, "بدونِ اسکن → راهنمای صادقانه در LIVE FLOW")
+ok("awaiting first cycle" in empty, "پانوشتِ کارت‌ها در انتظارِ اولین چرخه")
+ok("$0.00" in empty, "بالانسِ صفرِ تازه — بذر بعد از اولین save واقعی می‌نشیند")
+ok("idle — waiting for YOU" in empty, "خطِ checking در حالتِ idle")
 
-print("— رندرِ واقعی با AppTest —")
+print("— رندرِ واقعی با AppTest (بدونِ شبکه در حالتِ اولیه) —")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 at = AppTest.from_file(os.path.join(ROOT, "pages", "13_Grok_Terminal.py"), default_timeout=300)
 at.run()
 ok(not at.exception, "صفحه بدونِ exception رندر شد")
 _md = "".join(getattr(x, "value", "") or "" for x in at.markdown)
-ok("$876.67" in _md and "tail -f night.log" in _md, "داشبورد در خروجیِ واقعیِ Streamlit هست")
-btn = [b for b in at.button if b.key == "nq13_tick_btn"]
-ok(bool(btn), "دکمه‌ی «تیکِ بعدی» رندر شده")
-if btn:
-    btn[0].click()
-    at.run()
-    ok(not at.exception, "بعد از کلیکِ تیک هم بدونِ exception")
-    ok("03:09:46" in "".join(getattr(x, "value", "") or "" for x in at.markdown),
-       "با یک تیک، تایمر ۲۰ ثانیه جلو رفت")
+ok("Northmanquant" in _md and "tail -f night.log" in _md, "داشبورد در خروجیِ واقعیِ Streamlit هست")
+ok("tail -f night.log" in _md, "بخشِ لاگِ زنده رندر شد")
+ti = [x for x in at.text_input if x.key == "nq13_coin_input"]
+ok(bool(ti), "ورودیِ ارز رندر شده")
+btn = [b for b in at.button if b.key == "nq13_run"]
+ok(bool(btn), "دکمهٔ «شناساییِ این ارز» رندر شده")
 
 print(f"\n===== نتیجه: {_PASS} سبز / {_FAIL} قرمز =====")
 sys.exit(1 if _FAIL else 0)

@@ -13,7 +13,7 @@ os.makedirs(OUT, exist_ok=True)
 DOC = ("<!doctype html><html><head><meta charset='utf-8'>"
        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
        "<style>body{margin:0;background:#06070d;padding:18px;}"
-       "</style></head><body>" + GT.build_html(0) + "</body></html>")
+       "</style></head><body>" + GT.build_html(GT.sample_view()) + "</body></html>")
 SRC = os.path.join(OUT, "grok.html")
 open(SRC, "w", encoding="utf-8").write(DOC)
 

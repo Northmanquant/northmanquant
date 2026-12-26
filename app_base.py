@@ -3575,30 +3575,33 @@ def main() -> None:
     symbol = normalize_symbol(symbol_in, exchange)
     st.markdown(LIVE_CSS, unsafe_allow_html=True)
 
-    # market ticker (spot for CEXes, perps for Lighter)
-    try:
-        _tops = fetch_top_coins(exchange, 500_000, 14)
-        _strip = pd.concat([_tops["volume"].head(7), _tops["gainers"].head(7)]).drop_duplicates(subset="symbol")
-        if not _strip.empty:
-            _items = "".join(
-                f"<span class='nq-tick-item'><b>{_html_escape(str(r['symbol']).replace('-USDT', ''))}</b> {fmt_price(r['price'])} "
-                f"<span style='color:{'#34d399' if r['change%'] >= 0 else '#fb7185'}'>{'▲' if r['change%'] >= 0 else '▼'} {abs(r['change%']):.2f}%</span></span>"
-                for _, r in _strip.iterrows()
-            )
-            st.markdown(
-                f"<div class='nq-marquee'><div class='nq-marquee-track'>{_items}{_items}</div></div>",
-                unsafe_allow_html=True,
-            )
-    except Exception:
-        pass
+    # تیکر و سشن‌ها فقط در بخش‌های دیگر — «🎨 چارت خصوصی» تم می‌ماند
+    # (درخواستِ کاربر: بخش‌های اضافهٔ بالا از چارت خصوصی حذف شود)
+    if section != "🎨 چارت خصوصی":
+        # market ticker (spot for CEXes, perps for Lighter)
+        try:
+            _tops = fetch_top_coins(exchange, 500_000, 14)
+            _strip = pd.concat([_tops["volume"].head(7), _tops["gainers"].head(7)]).drop_duplicates(subset="symbol")
+            if not _strip.empty:
+                _items = "".join(
+                    f"<span class='nq-tick-item'><b>{_html_escape(str(r['symbol']).replace('-USDT', ''))}</b> {fmt_price(r['price'])} "
+                    f"<span style='color:{'#34d399' if r['change%'] >= 0 else '#fb7185'}'>{'▲' if r['change%'] >= 0 else '▼'} {abs(r['change%']):.2f}%</span></span>"
+                    for _, r in _strip.iterrows()
+                )
+                st.markdown(
+                    f"<div class='nq-marquee'><div class='nq-marquee-track'>{_items}{_items}</div></div>",
+                    unsafe_allow_html=True,
+                )
+        except Exception:
+            pass
 
-    # سشن‌های بازارهای جهانی — باز/بسته + ساعت باز/بسته به وقت تهران + شمارش معکوس
-    try:
-        _sess = market_sessions_html(get_lang())
-        if _sess:
-            st.markdown(_sess, unsafe_allow_html=True)
-    except Exception:
-        pass
+        # سشن‌های بازارهای جهانی — باز/بسته + ساعت باز/بسته به وقت تهران + شمارش معکوس
+        try:
+            _sess = market_sessions_html(get_lang())
+            if _sess:
+                st.markdown(_sess, unsafe_allow_html=True)
+        except Exception:
+            pass
 
     if section == "📊 تحلیل زنده":
         try:
@@ -4259,18 +4262,11 @@ def main() -> None:
         # کلِ موتورِ تریدینگ‌ویو در بخشِ خودش — از «تحلیل زنده» به اینجا منتقل شد
         # (درخواست کاربر: چارت از آن صفحه برداشته شود و بخشِ خصوصیِ خودش را در منو داشته باشد)
         st.subheader("🎨 چارتِ خصوصی — میزِ تحلیلِ اختصاصی")
-        st.caption("موتورِ یکپارچه — همه‌چیز در یک چارت: تایم‌فریم‌سوئیچر (۲۶ بازه، حتی ثانیه‌ای) · انواع چارت · اندیکاتورها · "
-                   "ابزارِ رسم با واگرد · زومِ ＋/－ و کلیدِ +/− و چرخِ ماوس · بازه‌های سریعِ 1D تا «همه» · FVG/BVG · آلرت · "
-                   "اسکرین‌شات · تمام‌صفحه — رسم‌های شما در مرورگرِ خودتان به تفکیکِ نماد+تایم‌فریم ذخیره می‌ماند. "
-                   "نماد و صرافی از «🏦 بازار و نماد» در منو می‌آید.")
-        # تنظیماتِ چارت — از «بازار و نماد» به اینجا منتقل شد (مالکیتِ همین بخش)
-        _cc1, _cc2 = st.columns(2)
-        with _cc1:
-            candle_count = st.slider("تعداد کندل روی چارت", min_value=40, max_value=500,
-                                     value=160, step=20,
-                                     help="پنجره‌ی اولیه‌ی لود — روی چارت با اسکرول/درگ آزاد زوم و پن کن (مثل تریدینگ‌ویو)")
-        with _cc2:
-            show_fvg = st.checkbox("🟪 نمایش نواحی FVG / BVG روی چارت", value=True)
+        st.caption("نماد و صرافی از «🏦 بازار و نماد» در منو می‌آید.")
+        # کنترل‌هایِ اضافهٔ بالا (کپشنِ بلند، اسلایدرِ تعدادِ کندل، چک‌باکسِ FVG)
+        # حذف شد (درخواستِ کاربر) — پیش‌فرض‌ها:
+        candle_count = 160
+        show_fvg = True
         try:
             df = fetch_candles(exchange, symbol, interval)
             d = add_indicators(df)
@@ -4343,7 +4339,7 @@ def main() -> None:
                 height=900, scrolling=False,
             )
             st.caption("💡 خطوطِ ورود/حدضرر/هدف از ستاپِ اعتبارسنجی‌شده می‌آیند (فقط وقتی ستاپ فعال باشد)؛ "
-                       "FVG/BVG با کلیدِ بالا خاموش/روشن می‌شود.")
+                       "نواحی FVG/BVG از منوی اندیکاتورهای داخلِ چارت خاموش/روشن می‌شود.")
         except Exception as _cs_e:  # noqa: BLE001
             st.warning("چارت برای این نماد/صرافی ساخته نشد: " + str(_cs_e)[:180])
 

@@ -190,3 +190,68 @@ with st.expander("🧭 این میز چطور کار می‌کند؟ — نقش�
 
 st.caption("⚠️ پولِ کاغذی روی دادهٔ واقعی — هیچ سفارشی به صرافی نمی‌رود؛ توصیهٔ مالی نیست. "
            "منبعِ داده: Binance spot عمومی (data-api.binance.vision) بدونِ کلید.")
+
+# ── 🕯 روتینِ شبانهٔ 00:45 ایران ─────────────────────────────────────────────
+# درخواستِ کاربر: هر شب ساعتِ 00:45 ایران، کندلِ ۵دقیقه‌ای بسته می‌شود؛ سقف و
+# کفِ همان کندل به‌صورت دو خطِ صاف تا دو ساعت بعد (02:45) کشیده می‌شود، جهتِ
+# شکست (اولین کلوزِ ۵دقیقه‌ای بیرون از بازه) به هفت عاملِ همین میز سپرده می‌شود
+# تا تحلیل و تریدِ کاغذیِ خودشان را انجام دهند و فقط «نتیجهٔ همین روتین» به
+# رباتِ تلگرام می‌رود — در core/telegram دروازهٔ tag گذاشته‌ایم و بقیهٔ پیام‌های
+# push فعلاً بسته‌اند (بازکردن: TG_OPEN=1).
+from core import night_range as NR  # noqa: E402
+
+st.markdown("---")
+st.subheader("🕯 روتینِ شبانهٔ 00:45 ایران")
+st.caption("هر شب ساعتِ 00:45 به وقتِ ایران، کندلِ ۵دقیقه‌ایِ همان لحظه بسته می‌شود؛ سقف و کفِ همان "
+           "یک کندل به‌صورت دو خطِ صاف تا 02:45 کشیده می‌شود و اولین کلوزِ ۵دقیقه‌ایِ بیرون از بازه، "
+           "«جهتِ شکست» است. جهت به هفت عاملِ همین میز داده می‌شود تا تحلیل و تریدِ کاغذیِ خودشان را "
+           "انجام دهند؛ فقط نتیجهٔ همین روتین به رباتِ تلگرام می‌رود — فعلاً هیچ پیامِ دیگری به ربات "
+           "نمی‌رود. ⚠️ برای شروعِ خودکار، اپ باید در پنجرهٔ 00:45→02:45 ایران بیدار بماند (این صفحه "
+           "را باز بگذار)؛ وگرنه از دکمهٔ اجرای دستی استفاده کن.")
+try:
+    NR.ensure_thread()                       # نخِ شبانه — یک‌بار برای هر پروسه
+except Exception:  # noqa: BLE001 — نخ اگر نشد، مسیرِ دستی کار می‌کند
+    pass
+
+_nr_st = NR.load_status()
+_c1, _c2, _c3 = st.columns([1.4, 1.4, 2.2])
+with _c1:
+    _sym_in = st.text_input("نمادِ روتینِ شبانه", value=_nr_st.get("symbol", "BTC"),
+                            help="مثل BTC یا BTC-USDT — در فایلِ وضعیت می‌ماند تا نخ بخواند",
+                            key="nq13_nr_sym")
+with _c2:
+    st.write("")
+    if st.button("💾 ذخیرهٔ نماد", key="nq13_nr_save", use_container_width=True):
+        st.success(f"نمادِ روتینِ شبانه ذخیره شد: {NR.set_symbol(_sym_in)}USDT")
+with _c3:
+    st.write("")
+    if st.button("▶ اجرای چرخهٔ همین حالا (دستی)", key="nq13_nr_run", use_container_width=True,
+                 help="همان چرخهٔ کامل: کندلِ 00:45 → دو خط تا 02:45 → جهتِ شکست → عامل‌ها → ربات. "
+                      "اجرای دستی هم فقط نتیجهٔ همین روتین را می‌فرستد."):
+        with st.spinner("چرخهٔ شبانه در جریان است…"):
+            try:
+                _st_run, _msg_run = NR.run_cycle(_sym_in)
+            except Exception as e:  # noqa: BLE001 — خطا صادقانه نمایش داده می‌شود
+                _st_run, _msg_run = None, f"✗ خطا: {type(e).__name__}: {e}"
+        st.info(_msg_run.replace("\n", "  \n"))
+
+_nr_st = NR.load_status()
+st.caption(NR.schedule_note())
+try:
+    st.markdown(NR.svg_window(_nr_st), unsafe_allow_html=True)
+except Exception as e:  # noqa: BLE001 — رسم نباید بقیهٔ بخش را ببُرد
+    st.caption(f"رسمِ پنجره در دسترس نیست: {e}")
+_bo = _nr_st.get("breakout")
+if _bo:
+    _dir_fa = "🚀 رو به بالا" if _bo.get("dir") == "up" else "⤵️ رو به پایین"
+    st.success(f"جهتِ ثبت‌شدهٔ امشب: {_dir_fa} · کلوزِ {_bo.get('px'):g}")
+_am = str(_nr_st.get("agent_msg") or "")
+if _am:
+    with st.expander("🤖 نتیجهٔ عامل‌ها روی شکستِ شبانه", expanded=False):
+        st.write(_am)
+_bt = _nr_st.get("bot") or {}
+if _bt.get("sent"):
+    st.caption("📨 نتیجهٔ امشب به ربات ارسال شد (فقط همین روتین؛ بقیهٔ پیام‌ها پشتِ دروازه‌اند).")
+elif _bt.get("disabled"):
+    st.caption("🔇 رباتِ تلگرام پیکربندی نشده (TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID) — نتیجه در همین "
+               "صفحه و دفترِ LOGGER ثبت می‌شود؛ با ست‌کردنِ آن دو متغیر، ارسالِ خودکار روشن می‌شود.")

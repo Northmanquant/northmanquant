@@ -53,6 +53,26 @@ def _exchange_ok(t: dict) -> bool:
     return False
 
 
+# ── دروازهٔ ربات ──────────────────────────────────────────────────────────────
+# درخواستِ کاربر (2026-12-26): «غیر از روتینِ شبانهٔ 00:45 فعلاً هیچ چیزِ
+# دیگری برای ربات نرود.» پیام‌های push با tag غیرمجاز بی‌صدا رد می‌شوند؛
+# پاسخِ دستوریِ خودِ بات (core/tg_bot) از مسیرِ مستقلش می‌رود و کار می‌کند.
+# بازکردنِ کامل: متغیرِ محیطی TG_OPEN=1 · تغییرِ tagِ مجاز: TG_ONLY.
+TG_ONLY_TAG = os.environ.get("TG_ONLY", "night_range").strip() or "night_range"
+TG_OPEN = os.environ.get("TG_OPEN", "0").strip() == "1"
+
+
+def _gate(tag: str = "general", force: bool = False) -> bool:
+    """True = اجازهٔ ارسال؛ فقط tagِ مجاز (پیش‌فرض night_range) یا force می‌گذرد."""
+    if force or TG_OPEN:
+        return True
+    if str(tag or "").strip() == TG_ONLY_TAG:
+        return True
+    print(f"🔇 دروازهٔ ربات: پیام با tag «{tag}» ارسال نشد (فقط «{TG_ONLY_TAG}» مجاز است)",
+          flush=True)
+    return False
+
+
 def _cfg() -> tuple[Optional[str], Optional[str]]:
     return _secrets_get("TELEGRAM_BOT_TOKEN"), _secrets_get("TELEGRAM_CHAT_ID")
 
@@ -83,11 +103,15 @@ def _fmt_num(x: Any) -> str:
         return "—"
 
 
-def send(text: str, silent: bool = False) -> bool:
-    """ارسال پیام — همیشه True/False، هیچ‌وقت exception نمی‌دهد."""
+def send(text: str, silent: bool = False, tag: str = "general",
+         force: bool = False) -> bool:
+    """ارسال پیام — همیشه True/False، هیچ‌وقت exception نمی‌دهد.
+    tag: برچسبِ دروازهٔ ربات (فقط «night_range» می‌گذرد مگر TG_OPEN=1 یا force)."""
     global _last_sent
     tok, chat = _cfg()
     if not (tok and chat and text):
+        return False
+    if not _gate(tag, force):
         return False
     text = str(text).strip()[:MAX_TEXT]
     try:
@@ -126,7 +150,8 @@ def _build_album_parts(items: list, caption: str) -> tuple:
     return json.dumps(media, ensure_ascii=False), files
 
 
-def send_album(images: list, caption: str = "") -> bool:
+def send_album(images: list, caption: str = "", tag: str = "general",
+               force: bool = False) -> bool:
     """ارسال آلبومِ عکس (حداکثر ۱۰ تصویر) — best-effort، هیچ‌وقت exception نمی‌دهد.
 
     images: لیستی از (نام‌فایل، بایت‌های PNG). caption فقط روی تصویرِ اول می‌نشیند
@@ -135,6 +160,8 @@ def send_album(images: list, caption: str = "") -> bool:
     global _last_sent
     tok, chat = _cfg()
     if not (tok and chat) or not images:
+        return False
+    if not _gate(tag, force):
         return False
     media, files = _build_album_parts(images, caption)
     try:

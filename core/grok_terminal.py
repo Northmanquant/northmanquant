@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""core/grok_terminal.py — ترمینالِ گروک‌بات 🤖 — بازسازیِ کاملِ داشبوردِ شش‌ایجنته
+"""core/grok_terminal.py — ترمینالِ Northmanquant 🤖 — بازسازیِ کاملِ داشبوردِ شش‌ایجنته
 =================================================================================
 درخواستِ کاربر: «میخوام یک بخش درست کنی برای همین عکسی که فرستادم، تمام چیزایی
-که داخلش می‌بینی تو بخش جدید اضافه کن» — عکس، داشبوردِ «Grok Bot Terminal» است:
-یک پرامپت · شش ایجنت · تحویلِ سختِ کار · هیچ کوینی با دست انتخاب نمی‌شود.
+که داخلش می‌بینی تو بخش جدید اضافه کن» — عکس، داشبوردی بود که سرصفحه‌اش «Grok
+Bot Terminal» نوشته بود؛ بعداً به درخواستِ کاربر («اسمش بشه Northmanquant»)
+برندِ آن به «Northmanquant Terminal» تغییر کرد. مفهومِ عکس:
 
 همه‌ی عددها و برچسب‌ها از خودِ اسکرین‌شات کپی شده‌اند (حالتِ paper — نمایشی).
 هیچ اتصالِ زنده‌ای به بلاکچین/صرافی ندارد و معامله‌ی واقعی انجام نمی‌دهد؛
@@ -30,7 +31,7 @@ from typing import Dict, List
 
 # ---------------------------------------------------------------- داده‌ی اسکرین‌شات
 SNAPSHOT: Dict[str, object] = {
-    "title": "Grok Bot Terminal",
+    "title": "Northmanquant Terminal",
     "badge": "sol-desk v2",
     "uptime": "03:09:26",
     "slogan": "one prompt · six agents · hard handoffs · no coin picked by hand",
@@ -38,7 +39,7 @@ SNAPSHOT: Dict[str, object] = {
     "balance": "$876.67",
     "balance_note": "balance · started at $407.07 · on night",
     "trades_line": "28 trades · 12 W · 8 L",
-    "topbar_left": "grok-bot — sol-desk — six agents — hard handoffs",
+    "topbar_left": "northmanquant — sol-desk — six agents — hard handoffs",
     "topbar_right": "$BCoriki.1x · paper ✓ · live",
     "flow_note": "2.1 pairs/min · 00:20",
     "flow_pairs": [("KIKIKI", "2m old · $1.2m"), ("MODEE", "10m old · $1.5m"),
@@ -351,7 +352,7 @@ def build_html(tick: int = 0) -> str:
             f"""<div class='gk-wrap'>
 <div class='gk-top'><span>{_esc(sn['topbar_left'])}</span><span>{_esc(sn['topbar_right'])}</span></div>
 <div class='gk-head'><div class='gk-orb'>❚❚</div>
-<div><span class='gk-title'>Grok Bot <span style='color:#8b9bd8'>Terminal</span></span>
+<div><span class='gk-title'>Northmanquant <span style='color:#8b9bd8'>Terminal</span></span>
 <span class='gk-pill'>{_esc(sn['badge'])}</span>
 <div class='gk-sub'>● running · {_esc(up)} &nbsp; <span class='gk-badge'>{_esc(sn['risk_badge'])}</span></div>
 <div class='gk-sub'>{_esc(sn['slogan'])}</div></div>
@@ -387,5 +388,5 @@ def build_html(tick: int = 0) -> str:
 <div class='gk-sec'><div class='gk-sh'><span style='color:#8b9bd8'>$</span> tail -f night.log
 <span class='gk-sb'>line #{log_no}</span></div><div class='gk-log'>{log_html}</div></div>
 </div></div>
-<div class='gk-foot'>grok-bot terminal · rebuilt from the user's screenshot · paper mode — no real trades</div>
+<div class='gk-foot'>northmanquant terminal · rebuilt from the user's screenshot · paper mode — no real trades</div>
 </div>""")

@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### 🏷 برندینگ: نامِ بخشِ ترمینال شد Northmanquant (به درخواستِ کاربر: «میخوام اسمش بشه Northmanquant»)
+- سرصفحه‌ی پنل «Grok Bot Terminal» → **Northmanquant Terminal**؛ نوارِ بالا «grok-bot — sol-desk — …» → «northmanquant — sol-desk — …»؛ پانوشت و page_title هم هم‌نام شدند.
+- آیتمِ منو حالا «🤖 Northmanquant» است (fa/en یکسان — برندِ لاتین)؛ مفهوم و همه‌ی عددهای عکس دست‌نخورده.
+- test_grok_terminal دو چکِ تازه: Northmanquant در HTML هست / هیچ ردی از برندِ قدیمی نیست — ۲۰ سبز.
+
 ### 🤖 بخشِ تازه: ترمینالِ گروک‌بات — بازسازیِ کاملِ داشبوردِ اسکرین‌شاتِ کاربر («تمام چیزایی که داخلش می‌بینی تو بخش جدید اضافه کن»)
 - صفحه‌ی تازه‌ی `pages/13_Grok_Terminal.py` + موتورِ HTML/CSS در `core/grok_terminal.py` — همه‌ی مؤلفه‌های عکس عیناً رندر می‌شود: گویِ بنفش + running · 03:09:26، بالانسِ $876.67 (شروعِ $407.07)، 28 trades · 12 W · 8 L، بجِ RISK، هفت کارتِ ایجنت (SCOUT/FILTER/ANALYST/EXECUTOR/RISK/LOGGER/YOU)، جریانِ زنده‌ی $KIKIKI/$MODEE/$GUMBO/$PEEL + IDLE $D0OMX، پایپ‌لاینِ شش‌مرحله‌ای با REMOVE/PAUSE، ۸ قاعده‌ی سختِ فیلتر با checking $Z0RBI · rule 2/8، نوارهای نمره‌ی تحلیل‌گر + گیجِ scoring…، پوزیشنِ $GUMBO با trailing stop (+$89.0%)، STATS FROM THE NIGHT و لاگِ tail -f night.log (۱۱ خط + line #790).
 - دکمه‌ی «⟳ تیکِ بعدی (paper)»: تایمر/شمارنده‌ها/لاگ را جلو می‌برد — بدونِ هیچ اتصالِ زنده؛ حالتِ paper/display با هشدارِ ریسکِ خودِ عکس.

@@ -46,10 +46,10 @@ ok("paper" in _pg and "اتصال" in _pg, "هشدارِ paper/بدونِ اتص
 print("— همه‌ی مؤلفه‌های عکس در HTML —")
 from core import grok_terminal as GT  # noqa: E402
 html = GT.build_html(0)
-need = ["Grok Bot", "sol-desk v2", "running · 03:09:26",
+need = ["Northmanquant", "sol-desk v2", "running · 03:09:26",
         "one prompt · six agents · hard handoffs", "RISK · LOSERS $PIPPIP",
         "$876.67", "$407.07", "28 trades · 12 W · 8 L",
-        "grok-bot — sol-desk — six agents — hard handoffs", "$BCoriki.1x · paper ✓ · live",
+        "northmanquant — sol-desk — six agents — hard handoffs", "$BCoriki.1x · paper ✓ · live",
         "SCOUT", "FILTER", "ANALYST", "EXECUTOR", "RISK", "LOGGER", "YOU",
         "finds fresh Solana pairs", "kills what fails the rules", "scores what's left 0–100",
         "places the trades", "guards every entry", "writes everything down",
@@ -72,6 +72,8 @@ need = ["Grok Bot", "sol-desk v2", "running · 03:09:26",
         "$SCK0ME", "$YAYA", "$PIPPA", "trail 11%"]
 miss = [k for k in need if k not in html]
 ok(not miss, f"همه‌ی {len(need)} مؤلفه‌ی عکس در HTML هست" + (f" — نیست: {miss}" if miss else ""))
+ok("Grok Bot" not in html and "grok-bot" not in html,
+   "برندِ قدیمی حذف شده — به درخواستِ کاربر نامِ بخش شد Northmanquant")
 
 print("— تیکِ نمایشی (بدونِ اتصال) —")
 h3 = GT.build_html(3)

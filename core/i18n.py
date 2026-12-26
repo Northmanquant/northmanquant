@@ -1819,7 +1819,7 @@ NAV_PAGES: list[tuple[str, str, str, str, str]] = [
     ("main", "app.py", "🏠", "داشبورد", "Dashboard"),
     ("p1", "pages/1_Live_Prices.py", "📊", "قیمت‌های زنده بازار", "Live Prices"),
     ("p10", "pages/10_Agent_Team.py", "🤝", "اتاق تیم", "Agent Team"),
-    ("p13", "pages/13_Grok_Terminal.py", "🤖", "ترمینال گروک‌بات", "Grok Bot Terminal"),
+    ("p13", "pages/13_Grok_Terminal.py", "🤖", "Northmanquant", "Northmanquant"),
 ]
 
 # منو فقط بخشِ کریپتو را دارد؛ بخش‌های بورس ایران/فارکس با حذفِ صفحه‌هایشان خالی شدند

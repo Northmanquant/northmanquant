@@ -46,9 +46,12 @@ ok("agent_desk" in _pg and "run_identify" in _pg, "موتورِ زنده در ص
 ok("run_every" in _pg and "fragment" in _pg, "fragmentِ زندهٔ ۳۰ثانیه‌ای")
 ok("text_input" in _pg, "ورودیِ ارز برای شناسایی")
 ok("paper" in _pg and "واقعی" in _pg, "هشدارِ paper-روی-دادهٔ-واقعی")
+ok("GT_VERSION" in _pg and "importlib.reload" in _pg, "گاردِ ضدِ کشِ کهنه (ریلودِ ماژولِ ناهم‌نسخه)")
+ok("except Exception" in _pg and "Reboot" in _pg, "خطای رندرِ پنل فلج‌کننده نیست — پیامِ صادقانه")
 
 print("— داشبورد از state واقعی (sample_viewِ تستی) —")
 from core import grok_terminal as GT  # noqa: E402
+ok(getattr(GT, "GT_VERSION", "") == "live-2", "GT_VERSION در ماژولِ رندر ثبت شده")
 html = GT.build_html(GT.sample_view())
 need = ["Northmanquant", "agent-desk v2", "running · 00:41:12",
         "RISK · paper · stop −8% · trail +12%", "one coin in · seven agents · real data",

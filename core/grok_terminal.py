@@ -20,6 +20,12 @@ from __future__ import annotations
 import html as _html
 from typing import Any, Dict, List, Optional
 
+# نسخهٔ ماژولِ رندر — صفحهٔ p13 با این نسخه هم‌خوانی می‌کند؛ اگر کشِ Streamlit
+# Cloud بعد از پوش، ماژولِ کهنه‌ای را نگه داشته باشد (امضای قدیمیِ
+# build_html(tick) که با dictِ تازه TypeError می‌دهد)، صفحه همین نسخه را
+# می‌خواهد و ماژول را از دیسک ریلود می‌کند. با هر تغییرِ ناسازگارِ امضا، bump کن.
+GT_VERSION = "live-2"
+
 _TONE = {"teal": "#2dd4bf", "red": "#f87171", "blue": "#60a5fa", "green": "#34d399",
          "amber": "#fbbf24", "gray": "#94a3b8", "purple": "#a78bfa", "pink": "#f472b6"}
 _LVL = {"EXEC": "green", "EXECUTOR": "green", "RISK": "amber", "SCOUT": "blue",

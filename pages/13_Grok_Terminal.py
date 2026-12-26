@@ -24,6 +24,17 @@ from core import grok_terminal as GT
 from core.help import hint
 from core.i18n import setup_i18n
 
+# ضدِ کشِ کهنه: Streamlit Cloud بعد از پوش گاهی ماژولِ قبلی را در حافظه نگه
+# می‌دارد (خطای «in _uptime_plus … TypeError» در اسکرین‌شاتِ کاربر — تابعی که
+# در نسخهٔ تازه اصلاً وجود ندارد). اگر ماژولِ رندر هم‌نسخهٔ صفحه نباشد، نسخهٔ
+# تازهٔ فایل از دیسک ریلود می‌شود تا امضای قدیمیِ build_html(tick) با dict نشکند.
+if getattr(GT, "GT_VERSION", "") != "live-2":
+    import importlib
+    try:
+        GT = importlib.reload(GT)
+    except Exception:  # noqa: BLE001 — ریلود نشد؟ پنل پیامِ صادقانه می‌دهد
+        pass
+
 st.set_page_config(page_title="Northmanquant Terminal",
                    page_icon="🤖", layout="wide")
 
@@ -153,8 +164,13 @@ def _build_view(auto: bool = True) -> dict:
 def desk_panel() -> None:
     """پنلِ میز — همیشه رندر می‌شود؛ با «زندهٔ خودکار» هر ۳۰ ثانیه قیمتِ واقعی
     می‌گیرد و حدضرر/تریل/لاگ را تیک می‌زند، خاموش = پنلِ ثابت تا رفرشِ دستی."""
-    st.markdown(GT.build_html(_build_view(auto=st.session_state.get("nq13_auto", False))),
-                unsafe_allow_html=True)
+    try:
+        st.markdown(GT.build_html(_build_view(auto=st.session_state.get("nq13_auto", False))),
+                    unsafe_allow_html=True)
+    except Exception as e:  # noqa: BLE001 — خطای رندر نباید کنترل‌ها و بقیهٔ بخش را فلج کند
+        st.error("پنل رندر نشد — نسخهٔ صفحه و ماژولِ رندر هم‌خوان نیست. یک‌بار رفرش کن؛ "
+                 "اگر درست نشد، از «Manage app» → Reboot استفاده کن. "
+                 f"جزئیات فنی: `{type(e).__name__}: {e}`")
 
 
 desk_panel()

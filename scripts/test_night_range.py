@@ -146,8 +146,26 @@ st4, msg4 = NR.run_cycle("BTC-USDT", now=DAY,
                          _fetch=lambda u, params=None, timeout=None, **kw: _R(KLS2.get(params["startTime"], [])),
                          _identify=fake_identify, _send=fake_send)
 ok(st4.get("status") == "no-data" and "نیامد" in msg4, "بدونِ داده = no-dataِ صادقانه، بدونِ عددِ ساختگی")
-ok(not NR._maybe_run(now=datetime(2026, 3, 15, 10, 0, tzinfo=NR.IRAN)),
-   "بیرونِ پنجره = نخ کاری نمی‌کند")
+print("— بیدارباش از خواب: بازسازیِ کاملِ شبِ ازدست‌رفته —")
+sends.clear()
+NR.save_status({"date": "2026-03-14", "symbol": "BTC", "status": "up",
+                "bot": {"sent": True}, "closes": []})
+ok(NR._maybe_run(now=datetime(2026, 3, 15, 9, 0, tzinfo=NR.IRAN),
+                 _fetch=fake_fetch, _identify=fake_identify, _send=fake_send) is True,
+   "اپ کل شب خواب بود + بازدیدِ صبح → شبِ جدید از کندل‌های واقعی بازسازی شد")
+_saved = json.loads(NR.STATE_PATH.read_text(encoding="utf-8"))
+ok(_saved.get("date") == "2026-03-15" and _saved.get("status") == "up",
+   "وضعیتِ بازسازی‌شده = up برای شبِ جدید")
+ok(len(sends) == 1 and sends[0][1] == "night_range",
+   "نتیجهٔ بازسازی‌شده یک‌بار به ربات رفت")
+sends.clear()
+ok(NR._maybe_run(now=datetime(2026, 3, 15, 9, 30, tzinfo=NR.IRAN),
+                 _fetch=fake_fetch, _identify=fake_identify, _send=fake_send) is False
+   and not sends, "بازدیدِ بعدی در همان روز = بدونِ تکرار و بدونِ پیامِ دوم")
+NR.save_status({"date": "2026-03-15", "symbol": "BTC", "status": "pending", "closes": []})
+ok(NR._maybe_run(now=datetime(2026, 3, 15, 0, 10, tzinfo=NR.IRAN),
+                 _fetch=fake_fetch, _identify=fake_identify, _send=fake_send) is False,
+   "قبل از 00:45 با وضعیتِ pending = نخ کاری نمی‌کند")
 
 print("— دروازهٔ ربات: غیر از night_range هیچ پیامی عبور نمی‌کند —")
 ok(TG._gate("general") is False, "pushِ عمومی (autopilot/daily_report/…) رد می‌شود")
@@ -168,6 +186,7 @@ ok('if section != "🎨 چارت خصوصی":' in _ab, "تیکر/سشن‌ها �
 ok("candle_count = 160" in _ab, "پیش‌فرضِ تعدادِ کندل جایگزینِ اسلایدر شد")
 ok('st.slider("تعداد کندل روی چارت"' not in _ab and "نمایش نواحی FVG / BVG روی چارت" not in _ab,
    "اسلایدر و چک‌باکسِ حذف‌شده دیگر در app_base نیستند")
+ok("_NR.ensure_thread()" in _ab, "داشبورد هم نخِ شبانه را بوت می‌کند — بازسازی بعد از خواب")
 
 print(f"===== نتیجه: {_PASS} سبز / {_FAIL} قرمز =====")
 sys.exit(1 if _FAIL else 0)

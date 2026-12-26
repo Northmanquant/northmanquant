@@ -3477,6 +3477,14 @@ def main() -> None:
     nav_remember("")
     # انتخاب زبان (فارسی / English) — با تعویض زبان، منو و نوشتارها ترجمه می‌شوند
     setup_i18n(sidebar=True)
+    # بیدارباشِ روتینِ شبانهٔ 00:45 ایران — نخِ پس‌زمینه یک‌بار برای هر پروسه بوت
+    # می‌شود؛ اگر اپ در پنجرهٔ شب خواب مانده باشد، با همین بازدید نتیجه از کندل‌های
+    # واقعیِ همان شب بازسازی و یک‌بار به ربات می‌رود (core/night_range).
+    try:
+        from core import night_range as _NR
+        _NR.ensure_thread()
+    except Exception:  # noqa: BLE001 — روتینِ شبانه هرگز بازشدنِ اپ را نمی‌بُرد
+        pass
     st.markdown(
         "<div dir='rtl'><h1 style='margin:0'>📈 NorthmanQuant</h1></div>",
         unsafe_allow_html=True,

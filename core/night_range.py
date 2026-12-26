@@ -290,17 +290,20 @@ _thr_lock = threading.Lock()
 _thr_started = False
 
 
-def _maybe_run(now: Optional[datetime] = None) -> bool:
-    """در پنجرهٔ فعال، شبِ تمام‌نشده را اجرا می‌کند (catch-up هم) — True یعنی اجرا شد."""
+def _maybe_run(now: Optional[datetime] = None, **kw: Any) -> bool:
+    """بیدارباشِ روتین — در پنجرهٔ فعال نظارتِ زنده؛ اگر اپ کل شب خواب مانده
+    باشد هم بعد از پنجره اجرا می‌شود و کلِ همان شب از کندل‌های واقعیِ صرافی
+    بازسازی می‌شود (کندل‌های تاریخی کامل‌اند) — True یعنی اجرا شد.
+    تزریق‌ها فقط برای تست‌اند؛ پیش‌فرض = واقعی."""
     ir = now or ir_now()
-    if not in_window(ir):
-        return False
     day = ir.strftime("%Y-%m-%d")
     st = load_status()
     if st.get("date") == day and st.get("status") in POST_STATUSES \
             and ((st.get("bot") or {}).get("sent") or (st.get("bot") or {}).get("disabled")):
-        return False                      # امشب تمام شده — بدونِ ارسالِ تکراری
-    run_cycle(st.get("symbol") or "BTC-USDT", bot=True, now=ir)
+        return False                      # شبِ امروز تمام/ارسال شده — بدونِ تکرار
+    if st.get("date") == day and st.get("status") == "pending" and not in_window(ir):
+        return False                      # هنوز 00:45 نشده — کاری برای انجام دادن نیست
+    run_cycle(st.get("symbol") or "BTC-USDT", bot=True, now=ir, **kw)
     return True
 
 

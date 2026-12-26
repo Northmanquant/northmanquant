@@ -1,0 +1,115 @@
+{
+ "seed": 407.07,
+ "balance": 407.07,
+ "position": null,
+ "closed": [],
+ "counters": {
+  "scans": 0,
+  "seen": 21,
+  "killed": 1,
+  "scored": 1,
+  "entries": 0,
+  "stops": 0
+ },
+ "started_ts": "2026-12-26T17:12:51Z",
+ "last_flow": [
+  {
+   "base": "CATI",
+   "note": "-24.7% 24h · $15M"
+  },
+  {
+   "base": "TAO",
+   "note": "+5.0% 24h · $13M"
+  },
+  {
+   "base": "SUI",
+   "note": "-2.3% 24h · $12M"
+  },
+  {
+   "base": "STRK",
+   "note": "-2.0% 24h · $14M"
+  }
+ ],
+ "last_report": {
+  "coin": "BTC",
+  "rules": [
+   {
+    "text": "دادهٔ کامل",
+    "note": "500 کندل 1h",
+    "state": "ok",
+    "w": "+20"
+   },
+   {
+    "text": "نقدشوندگی ≥ $10M",
+    "note": "$765.9M",
+    "state": "ok",
+    "w": "+18"
+   },
+   {
+    "text": "بازارِ فعال (تعداد معامله)",
+    "note": "2,302,603",
+    "state": "ok",
+    "w": "+18"
+   },
+   {
+    "text": "نوسانِ سالم (|۲۴ساعته| ≤ ۱۵٪)",
+    "note": "-0.2%",
+    "state": "ok",
+    "w": "+18"
+   },
+   {
+    "text": "فاصله از سقفِ ۲۴ساعته ≤ ۸٪",
+    "note": "1.8٪",
+    "state": "ok",
+    "w": "+18"
+   },
+   {
+    "text": "حجم در برابر میانگینِ ۳۰روزه ≥ 0.7",
+    "note": "0.44×",
+    "state": "fail",
+    "w": "+18"
+   },
+   {
+    "text": "RSI(14) در [28، 82]",
+    "note": "51",
+    "state": "ok",
+    "w": "+18"
+   },
+   {
+    "text": "جدایی از SMA20(1h) ≤ ±۱۰٪",
+    "note": "+0.1٪",
+    "state": "ok",
+    "w": "+18"
+   }
+  ],
+  "score": {
+   "components": [
+    [
+     "momentum",
+     50.00607287449397
+    ],
+    [
+     "unique buyers",
+     58.55957955424012
+    ],
+    [
+     "body/bull ratio",
+     52.083333333333336
+    ],
+    [
+     "OBV flow",
+     100.0
+    ],
+    [
+     "liquidity rank",
+     95.23809523809523
+    ],
+    [
+     "smart follow-through",
+     48.275862068965516
+    ]
+   ],
+   "total": 67.4
+  }
+ }
+}

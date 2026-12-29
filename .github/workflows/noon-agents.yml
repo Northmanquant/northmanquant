@@ -1,0 +1,63 @@
+name: Noon Agents 12:45 Iran
+
+# روتینِ روزانهٔ ایجنت‌ها — ساعتِ ۱۲:۴۵ ایران، سروری و مستقل از اپ
+# ------------------------------------------------------------
+# درخواستِ کاربر (2026-12-29): «BTC · ETH · BNB · Gold را روزانه مطابق ساعت
+# ۱۲:۴۵ گزارش بده؛ از زمانِ شروع تا یک ساعت کندل‌ها را جهت‌گیری و اندازه‌گیری
+# کنن؛ بعد ایجنت‌ها بر اساسِ داده‌های همان یک ساعت پوزیشن باز کنن و نتیجه را
+# برای ربات بفرست تا ببینیم کدام موفق‌تر بود.»
+#
+# دو اجرای روزانه روی سرورِ گیت‌هاب (ایران = UTC+3:30 ثابت):
+#   1) 09:16 UTC = 12:46 ایران — پیامِ گزارشِ روزانه: بستنِ پوزیشن‌های دیروز
+#      با قیمتِ لحظه‌ای + نتیجهٔ هر عامل + لیدربوردِ تجمعی.
+#   2) 10:16 UTC = 13:46 ایران — پایانِ پنجرهٔ یک‌ساعتهٔ ۱۲:۴۵→۱۳:۴۵:
+#      اندازه‌گیریِ کندل‌ها + ورودهای کاغذیِ هشت عامل.
+# وضعیت در core/data/nq_noon_agents.json ذخیره و کامیت می‌شود تا هیچ روزی
+# دوبار پیام نرود. اجرای دستی (workflow_dispatch) هم امن است.
+
+on:
+  schedule:
+    - cron: "16 9 * * *"
+    - cron: "16 10 * * *"
+  workflow_dispatch: {}    # اجرای دستی برای تست
+
+permissions:
+  contents: write          # فقط برای کامیتِ فایلِ وضعیت
+
+concurrency:
+  group: noon-agents
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      - name: Run noon agents (12:45 Iran routine)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/noon_agents_ci.py
+
+      - name: Commit state (only when a message was sent)
+        run: |
+          if [ -n "$(git status --porcelain core/data)" ]; then
+            git config user.name "northman-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add core/data
+            git commit -m "🤖 وضعیتِ روتینِ روزانهٔ ۱۲:۴۵ ایجنت‌ها ثبت شد — پیام به ربات رفت"
+            git pull --rebase origin main || true
+            git push
+          else
+            echo "پیامی نرفت — وضعیت کامیت نمی‌شود"
+          fi

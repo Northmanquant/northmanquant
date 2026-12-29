@@ -55,20 +55,22 @@ def _exchange_ok(t: dict) -> bool:
 
 # ── دروازهٔ ربات ──────────────────────────────────────────────────────────────
 # درخواستِ کاربر (2026-12-26): «غیر از روتینِ شبانهٔ 00:45 فعلاً هیچ چیزِ
-# دیگری برای ربات نرود.» پیام‌های push با tag غیرمجاز بی‌صدا رد می‌شوند؛
-# پاسخِ دستوریِ خودِ بات (core/tg_bot) از مسیرِ مستقلش می‌رود و کار می‌کند.
-# بازکردنِ کامل: متغیرِ محیطی TG_OPEN=1 · تغییرِ tagِ مجاز: TG_ONLY.
-TG_ONLY_TAG = os.environ.get("TG_ONLY", "night_range").strip() or "night_range"
+# دیگری برای ربات نرود.» — و درخواستِ کاربر (2026-12-29): روتینِ روزانهٔ
+# ایجنت‌هاِ ۱۲:۴۵ هم فقط نتیجهٔ خودش را به ربات بفرستد. پس tagهای مجازِ
+# پیش‌فرض: «night_range» و «noon_agents» — بقیهٔ پیام‌های push بی‌صدا رد
+# می‌شوند؛ پاسخِ دستوریِ خودِ بات (core/tg_bot) از مسیرِ مستقلش می‌رود.
+# بازکردنِ کامل: متغیرِ محیطی TG_OPEN=1 · تغییرِ tagهای مجاز: TG_ONLY با ویرگول.
+TG_ONLY_TAGS = {t.strip() for t in os.environ.get("TG_ONLY", "night_range,noon_agents").split(",") if t.strip()}
 TG_OPEN = os.environ.get("TG_OPEN", "0").strip() == "1"
 
 
 def _gate(tag: str = "general", force: bool = False) -> bool:
-    """True = اجازهٔ ارسال؛ فقط tagِ مجاز (پیش‌فرض night_range) یا force می‌گذرد."""
+    """True = اجازهٔ ارسال؛ فقط tagهای مجاز (پیش‌فرض: night_range، noon_agents) یا force می‌گذرد."""
     if force or TG_OPEN:
         return True
-    if str(tag or "").strip() == TG_ONLY_TAG:
+    if str(tag or "").strip() in TG_ONLY_TAGS:
         return True
-    print(f"🔇 دروازهٔ ربات: پیام با tag «{tag}» ارسال نشد (فقط «{TG_ONLY_TAG}» مجاز است)",
+    print(f"🔇 دروازهٔ ربات: پیام با tag «{tag}» ارسال نشد (فقط «{', '.join(sorted(TG_ONLY_TAGS))}» مجاز است)",
           flush=True)
     return False
 

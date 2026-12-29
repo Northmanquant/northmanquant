@@ -67,9 +67,9 @@ _CSS = """
 .gk-orb{width:52px;height:52px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
  background:radial-gradient(circle at 35% 30%,#c4b5fd,#7c3aed 55%,#3b1d8f);
  box-shadow:0 0 22px rgba(139,92,246,.75),0 0 60px rgba(139,92,246,.35);color:#fff;font-size:1.05rem;font-weight:700;
- animation:gkpulse 2.4s ease-in-out infinite;}
-@keyframes gkpulse{0%,100%{box-shadow:0 0 18px rgba(139,92,246,.6),0 0 46px rgba(139,92,246,.25);}
- 50%{box-shadow:0 0 30px rgba(139,92,246,.95),0 0 80px rgba(139,92,246,.45);}}
+ animation:gkpulse 2.4s ease-in-out infinite;will-change:opacity;}
+/* ضدلگ: نبض با opacity (کامپوزیتورِ GPU) بجای box-shadow که هر فریم دوباره‌رسم می‌کند */
+@keyframes gkpulse{0%,100%{opacity:1} 50%{opacity:.72}}
 .gk-title{font-family:'Segoe UI',Vazirmatn,sans-serif;font-size:1.5rem;font-weight:800;color:#fff;}
 .gk-pill{display:inline-block;font-size:.6rem;letter-spacing:.6px;border-radius:999px;padding:2px 8px;margin-left:8px;
  vertical-align:middle;border:1px solid #2b3a6e;color:#34d399;background:rgba(52,211,153,.08);}

@@ -123,15 +123,18 @@ APP_VERSION = "v4.0 · validated-setup engine"
 
 LIVE_CSS = """
 <style>
-@keyframes nq-pulse-dot { 0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)} 70%{box-shadow:0 0 0 9px rgba(52,211,153,0)} 100%{box-shadow:0 0 0 0 rgba(52,211,153,0)} }
-.nq-live-dot{width:10px;height:10px;border-radius:999px;background:#34d399;display:inline-block;animation:nq-pulse-dot 1.6s infinite}
+/* ضدلگ: نبض فقط با opacity (بدون box-shadow که هر فریم دوباره‌رسم می‌کند) */
+@keyframes nq-pulse-dot { 0%,100%{opacity:1} 50%{opacity:.35} }
+.nq-live-dot{width:10px;height:10px;border-radius:999px;background:#34d399;display:inline-block;animation:nq-pulse-dot 2.4s infinite}
 @keyframes nq-scroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
 .nq-marquee{overflow:hidden;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(2,6,17,.55);padding:6px 0;direction:ltr}
-.nq-marquee-track{display:inline-flex;gap:30px;white-space:nowrap;animation:nq-scroll 36s linear infinite;padding-left:30px}
+/* ضدلگ: will-change بومِ تیکر را به لایهٔ GPU می‌برد و سرعت هم نصف شد */
+.nq-marquee-track{display:inline-flex;gap:30px;white-space:nowrap;animation:nq-scroll 72s linear infinite;padding-left:30px;will-change:transform}
 .nq-marquee:hover .nq-marquee-track{animation-play-state:paused}
 .nq-tick-item{font-family:ui-monospace,monospace;font-size:12px;color:#cbd5e1}
-@keyframes nq-glow { 0%,100%{text-shadow:0 0 14px rgba(56,189,248,.35)} 50%{text-shadow:0 0 26px rgba(52,211,153,.55)} }
-.nq-glow{animation:nq-glow 3.2s ease-in-out infinite}
+/* ضدلگ: درخششِ ثابت بجای انیمیشنِ text-shadow (بزرگ‌ترین سوزانندهٔ CPU مرورگر) */
+.nq-glow{text-shadow:0 0 14px rgba(56,189,248,.35)}
+@media (prefers-reduced-motion:reduce){ .nq-marquee-track{animation:none} .nq-live-dot{animation:none} }
 .nq-sess-title{font-size:12.5px;font-weight:800;color:#94a3b8;margin:10px 0 0}
 .nq-sess-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
 .nq-sess-note{font-size:10.5px;color:#64748b;margin:2px 0 0}
@@ -898,6 +901,7 @@ def _agent_signals(d: pd.DataFrame) -> dict:
     return out
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ — df ورودی خودش ۶۰ثانیه کش است، پس خروجی هم تا کندلِ بعد ثابت می‌ماند
 def compute_agents(d: pd.DataFrame) -> list[dict]:
     """Backtest each agent on the loaded candles and return live card stats."""
     c = d["close"].to_numpy()
@@ -1274,7 +1278,7 @@ def _live_strip_impl(symbol: str, exchange: str, interval: str, dec: int, extra:
 
 
 try:
-    live_strip_auto = st.fragment(run_every=5)(_live_strip_impl)
+    live_strip_auto = st.fragment(run_every=15)(_live_strip_impl)  # ضدلگ: ۵→۱۵ ثانیه (هر rerun یک rebuild کاملِ DOM + شبکه است)
     live_strip_manual = st.fragment(_live_strip_impl)
 except Exception:  # older Streamlit without fragment auto-rerun
     live_strip_auto = _live_strip_impl  # type: ignore
@@ -1975,6 +1979,7 @@ def _rsi(close: pd.Series, n: int = 14) -> pd.Series:
     return (100 - 100 / (1 + rs)).fillna(50)
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
 def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     c, h, l, v = d["close"], d["high"], d["low"], d["volume"]
@@ -2241,6 +2246,7 @@ def detect_bvg_zones(d: pd.DataFrame, zones: list[dict]) -> list[dict]:
     return out
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
 def fvg_summary(d: pd.DataFrame) -> dict:
     """Active (unfilled) FVG + BVG zones, nearest ones and a Persian one-liner."""
     zones = detect_fvg_zones(d)
@@ -2313,6 +2319,7 @@ def _pivots(d: pd.DataFrame, k: int = 3) -> tuple[list[tuple[int, float]], list[
     return ph, pl
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
 def market_evidence(d: pd.DataFrame) -> tuple[list[dict], dict]:
     """Collect directional evidence + context (levels, liquidity pools, FVGs)."""
     ev: list[dict] = []
@@ -2624,6 +2631,7 @@ def _clamp(x: float) -> float:
     return float(max(-1.0, min(1.0, x))) if np.isfinite(x) else 0.0
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
 def confluence(d: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]:
     """Per-bar confluence score (-100..100) + last-bar component table."""
     price = d["close"]
@@ -2670,6 +2678,7 @@ def confluence(d: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]:
     return score.round().astype(float), table
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
 def signal_events(d: pd.DataFrame, score: pd.Series) -> tuple[pd.DataFrame, dict]:
     """Entry/exit state machine on the confluence score (same thresholds as the main app)."""
     closes = d["close"].to_numpy()
@@ -2708,6 +2717,7 @@ def signal_events(d: pd.DataFrame, score: pd.Series) -> tuple[pd.DataFrame, dict
     return pd.DataFrame(events), state
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
 def swing_levels(d: pd.DataFrame, k: int = 3) -> pd.DataFrame:
     """Clustered swing support/resistance levels."""
     highs, lows = d["high"].to_numpy(), d["low"].to_numpy()
@@ -2978,6 +2988,7 @@ def _setup_plan_raw(d: pd.DataFrame, levels: pd.DataFrame | None = None) -> dict
                         + " (حداقل ۰.۸ و حداکثر ۲.۵ ATR)"}
 
 
+@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ — walk-forwardِ سنگین فقط وقتی کندلِ تازه رسید دوباره حساب می‌شود
 def make_plan(d: pd.DataFrame, score: float, levels: pd.DataFrame) -> dict:
     """Kept for compatibility — now delegates to the validated setup engine.
     (`score` is shown as context only; it no longer decides direction.)"""

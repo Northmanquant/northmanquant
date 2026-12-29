@@ -305,7 +305,8 @@ c1, c2, c3 = st.columns([1.2, 1.5, 1.5])
 with c1:
     main_ex = st.selectbox("🏦 صرافی (لیست ارز از اینجا میاد)", EXCHANGES, index=0)
 with c2:
-    refresh = st.select_slider("سرعت بروزرسانی", options=[1, 2, 3, 5, 10, 30], value=2, format_func=lambda x: f"{x} ثانیه")
+    # ضدلگ: هر rerunِ این fragment چند درخواستِ شبکه + بازسازیِ کاملِ جدول است؛ زیرِ ۵ ثانیه سیستم را خسته می‌کند
+    refresh = st.select_slider("سرعت بروزرسانی", options=[5, 10, 30, 60], value=10, format_func=lambda x: f"{x} ثانیه")
 with c3:
     auto = st.checkbox("🔄 بروزرسانی خودکار", value=True)
     manual = st.button("🔄 دستی آپدیت کن")

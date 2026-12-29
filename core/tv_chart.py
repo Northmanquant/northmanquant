@@ -2900,10 +2900,53 @@ a[href*="tradingview.com"]:hover{opacity:0.7;}
   background:rgba(239,83,80,0.92);color:#fff;font:700 12px/20px Tahoma,sans-serif;
   box-shadow:0 2px 8px rgba(0,0,0,0.45);user-select:none;}
 #selX:hover{background:#ff6b66;}
-@media (max-width:700px){ .tb-label{display:none;} .menu{min-width:190px;} #tzt{display:none;}
-  .bb-sell,.bb-buy{padding:3px 6px;} #clock{font-size:10px;} #wl{width:168px;right:0;}
-  #lrail,#rrail{display:none;} #ba{top:28px;}
-  #grid{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);} }
+/* ---------- ارتقای پوسته‌ی چارت خصوصی — چیدمانِ دسکتاپ/موبایل ---------- */
+#wrap{min-height:0;border:1px solid var(--brd);box-sizing:border-box;}
+#toolbar{height:40px;min-height:40px;gap:5px;padding:0 10px;box-shadow:0 1px 0 rgba(0,0,0,.12);}
+.tb-btn{font-size:12px;padding:7px 9px;border-radius:7px;transition:background .15s,color .15s;}
+.tb-btn:focus-visible,.lr-b:focus-visible,.bb-r:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+#mid{min-height:0;}
+#lrail,#rrail{width:42px;gap:4px;padding:8px 0;}
+.lr-b{width:34px;height:34px;font-size:15px;border-radius:8px;}
+#mainPane{min-height:220px;}
+#legend{top:9px;left:10px;padding:5px 9px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.12);}
+#ba{top:48px;left:10px;}
+#cdown{bottom:30px;padding:6px 11px;}
+#bbar{height:32px;min-height:32px;padding:0 10px;}
+.bb-r{font-size:11px;padding:6px 9px;}
+#wl{top:40px;bottom:32px;width:260px;right:42px;}
+#wlHead{padding:10px 12px;}
+.wl-r{padding:9px 12px;}
+.menu{top:44px;border-radius:12px;padding:7px;box-shadow:0 14px 36px rgba(0,0,0,.38);}
+.mi{padding:8px 10px;}
+@media (max-width:900px){
+  #toolbar{gap:2px;padding:0 5px;}
+  .tb-btn{padding:6px 7px;font-size:11px;}
+  #lrail,#rrail{width:38px;}
+  #wl{right:38px;width:min(250px,72vw);}
+}
+@media (max-width:700px){
+  .tb-label{display:none;}
+  #toolbar{height:42px;min-height:42px;overflow-x:auto;justify-content:flex-start;}
+  .menu{min-width:190px;max-width:calc(100vw - 54px);}
+  #tzt{display:none;}
+  .bb-sell,.bb-buy{padding:4px 7px;}
+  #clock{font-size:10px;}
+  #wl{width:min(245px,78vw);right:38px;top:42px;bottom:32px;}
+  #lrail{display:none;}
+  #rrail{display:flex;width:38px;}
+  #ba{top:48px;left:5px;}
+  #legend{left:5px;top:5px;max-width:calc(100% - 72px);font-size:9px;}
+  #bbar{gap:4px;padding:0 4px;}
+  .bb-r{padding:5px 6px;font-size:9px;}
+  #bbarRight{gap:4px;}
+  #grid{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);}
+}
+@media (max-height:620px){
+  #toolbar{height:34px;min-height:34px;}
+  #bbar{height:27px;min-height:27px;}
+  .subpane{max-height:90px;}
+}
 """
 
 

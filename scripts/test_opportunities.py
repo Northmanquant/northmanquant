@@ -58,10 +58,13 @@ _ch = _sp.run([sys.executable, "-m", "py_compile", str(ROOT / "core" / "opportun
               capture_output=True, text=True, timeout=60)
 ok(_ch.returncode == 0, f"کامپایل core و صفحه {_ch.stderr.strip()[:120]}")
 _i18 = (ROOT / "core" / "i18n.py").read_text(encoding="utf-8")
-ok('"p9", "pages/9_Free_Opportunities.py"' in _i18, "صفحه p9 با مسیرِ تازه در NAV_PAGES ثبت شده")
-ok('["main", "p1", "p2", "p4", "p5", "p10", "p9"]' in _i18, "p9 در گروه کریپتو مانده است (+ p10 اتاق تیم)")
+ok('"p9"' not in _i18 and os.path.exists(ROOT / "pages" / "9_Free_Opportunities.py"),
+   "p9 از منو حذف شده (درخواستِ کاربر) ولی فایلِ صفحه سرِ جایش است")
+ok('["main", "p1", "p10", "p13"]' in _i18,
+   "منوی کریپتو: داشبورد + قیمت زنده + اتاق تیم + ترمینال")
+_npages = len(list((ROOT / "pages").glob("*.py")))
 _sweep = (ROOT / "scripts" / "test_apptest_sweep.py").read_text(encoding="utf-8")
-ok("len(PAGES) == 10" in _sweep, "sweep به ۱۰ صفحه آپدیت است")
+ok(f"len(PAGES) == {_npages}" in _sweep, f"sweep به {_npages} صفحه آپدیت است")
 _pg = (ROOT / "pages" / "9_Free_Opportunities.py").read_text(encoding="utf-8")
 for frag in ("set_page_config", "from core import opportunities as OP",
              "OP.scam_check", "OP.testnet_rows", "from core import scouts as SC"):

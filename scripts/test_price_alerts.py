@@ -187,6 +187,9 @@ globalThis.fetch = async (url, opt) => {
 };
 
 const ALERTJS_SRC = ''' + _json.dumps(ALERT_FULL) + ''';
+/* شبیه‌سازیِ محدوده‌ی سراسریِ مرورگر: REPLAY/REPLAY_ARR در _MAIN_JS تعریف می‌شوند و
+   توابعِ بلاکِ هشدار بعد از لودِ _MAIN_JS صدایشان می‌زنند — در سیمِ نود باید دستی باشند */
+globalThis.REPLAY = null; globalThis.REPLAY_ARR = null;
 const vm = require('vm');
 vm.runInThisContext(ALERTJS_SRC, {filename:'alert.js'});
 

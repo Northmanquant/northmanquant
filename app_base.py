@@ -4281,17 +4281,8 @@ def main() -> None:
             price = float(d["close"].iloc[-1])
             dec = 2 if price >= 1000 else 4 if price >= 1 else 6
 
-            # نوارِ وضعیتِ سریع بالای چارت
-            _m1, _m2, _m3, _m4 = st.columns(4)
-            _m1.metric(f"{symbol} · {exchange}", f"{price:,.{dec}f}")
-            _rsi = d["rsi"].iloc[-1] if "rsi" in d.columns else None
-            _e50 = d["ema50"].iloc[-1] if "ema50" in d.columns else None
-            _atr = d["atr"].iloc[-1] if "atr" in d.columns else None
-            _m2.metric("RSI 14", f"{_rsi:.1f}" if _rsi is not None and pd.notna(_rsi) else "—")
-            _m3.metric("فاصله از EMA50",
-                       f"{(price - _e50) / _e50 * 100.0:+.2f}٪"
-                       if _e50 is not None and pd.notna(_e50) and _e50 else "—")
-            _m4.metric("ATR", f"{_atr:,.{dec}f}" if _atr is not None and pd.notna(_atr) else "—")
+            # اطلاعات قیمت و اندیکاتورها داخل لجندِ خودِ چارت نمایش داده می‌شوند؛
+            # برای تجربه‌ی تمام‌صفحه، کارت‌های جداگانه‌ی Streamlit حذف شده‌اند.
 
             def _n(x):
                 try:
@@ -4344,10 +4335,8 @@ def main() -> None:
                                     symbol=symbol, zones=_tv_zones, levels=_tv_levels,
                                     title=f"{symbol} · {interval}", dec=dec,
                                     initial_bars=candle_count, tvtheme=True),
-                height=900, scrolling=False,
+                height=1040, scrolling=False,
             )
-            st.caption("💡 خطوطِ ورود/حدضرر/هدف از ستاپِ اعتبارسنجی‌شده می‌آیند (فقط وقتی ستاپ فعال باشد)؛ "
-                       "نواحی FVG/BVG از منوی اندیکاتورهای داخلِ چارت خاموش/روشن می‌شود.")
         except Exception as _cs_e:  # noqa: BLE001
             st.warning("چارت برای این نماد/صرافی ساخته نشد: " + str(_cs_e)[:180])
 

@@ -850,6 +850,7 @@ function syncFrom(src){
     if(c!==src && c._el && c._el.clientWidth>0){ try{ c.timeScale().setVisibleLogicalRange(r); }catch(e){} }
   }
   syncing = false;
+  markDirty();              /* پن/زومِ هر چارت = پوشانو باید دوباره کشیده شود */
 }
 let lastT = {};
 function setCross(ch, key, price, t, series){
@@ -861,6 +862,7 @@ function clearCross(key, ch){
   try{ ch.clearCrosshairPosition(); }catch(e){}
 }
 chartMain.subscribeCrosshairMove(param => {
+  markDirty();
   if(param && param.time && param.seriesData){
     const c = param.seriesData.get(mainSeries);
     if(c){
@@ -889,6 +891,7 @@ chartMain.subscribeCrosshairMove(param => {
 for(const k in PANE){
   const p = PANE[k];
   p.chart.subscribeCrosshairMove(param => {
+    markDirty();
     if(param && param.time && param.seriesData){
       const c = CAND(); const i = IDX.get(param.time);
       if(i!=null && c[i]){ updatePaneLegends(param.time);
@@ -957,7 +960,7 @@ function snapTime(x){
   return CALC[S.tf].t[li];
 }
 function loadDraw(){ const v = safeParse(localStorage.getItem(SK('draw:'+S.tf))); return Array.isArray(v)? v : []; }
-function saveDraw(){ try{ localStorage.setItem(SK('draw:'+S.tf), JSON.stringify(DRAWINGS)); }catch(e){} if(window.__nqSyncQueue) window.__nqSyncQueue(); }
+function saveDraw(){ try{ localStorage.setItem(SK('draw:'+S.tf), JSON.stringify(DRAWINGS)); }catch(e){} if(window.__nqSyncQueue) window.__nqSyncQueue(); markDirty(); }
 function saveInd(){ try{ localStorage.setItem(SK('ind'), JSON.stringify(S.ind)); }catch(e){} }
 /* رسم‌های قدیمی (قالب تخت) → قالب جدید (تودرتو) */
 function normDraw(d){
@@ -1269,12 +1272,33 @@ function drawVP(){
 }
 /* محورها (قیمت/زمان) همیشه برای تعاملِ موتور باز بمانند — درگ، چرخ، دابل‌کلیک —
    حتی وقتی ابزارِ رسم فعال است؛ clip-path با عرضِ پویای محورِ موتور همگام می‌شود */
+/* ---------- بومِ پوشانو فقط وقتی تغییر رخ داده باشد رسم می‌شود ----------
+   قبلاً این حلقه ۶۰ بار در ثانیه همه‌چیز (نواحی + پروفایلِ حجم + همه‌ی رسم‌ها +
+   هشدارها + خط‌کش) را از نو می‌کشید، حتی وقتی کاربر هیچ کاری نمی‌کرد — همین
+   اصلی‌ترین عاملِ لگِ صفحه بود. الان با پرچمِ «کثیف» فقط بعد از رویدادها یک
+   فریم رسم می‌شود؛ شبکه‌ی ایمنیِ ۲ثانیه‌ای هم هر تغییرِ جاافتاده را پوشش می‌دهد. */
 let _clipLast='';
 function syncOvlClip(){
   try{ const P = chartMain._plot(); const s = 'inset(0 '+P.axW+'px '+P.tH+'px 0)';
     if(s !== _clipLast){ _clipLast = s; ovl.style.clipPath = s; } }catch(e){}
 }
-function renderLoop(){
+let OVL_DIRTY = true;      /* فریمِ بعدی لازم است؟ */
+let OVL_QUE = false;       /* فریم در صفِ رندر هست؟ */
+function markDirty(){
+  OVL_DIRTY = true;
+  if(OVL_QUE) return;
+  OVL_QUE = true;
+  requestAnimationFrame(function(){
+    OVL_QUE = false;
+    if(!OVL_DIRTY) return;
+    OVL_DIRTY = false;
+    renderOvl();
+  });
+}
+/* شبکه‌ی ایمنی — هر ۲ثانیه یک‌بار بازکشیدن سبک؛ هر تغییرِ بدونِ رویداد را در عرضِ
+   ۲ثانیه خودکار برطرف می‌کند (بجای ۶۰فریم در ثانیه = حدود ۹۹٪ کاهشِ پردازش) */
+setInterval(markDirty, 2000);
+function renderOvl(){
   syncOvlClip();
   const r = mainPane.getBoundingClientRect();
   octx.clearRect(0,0,r.width,r.height);
@@ -1287,7 +1311,6 @@ function renderLoop(){
   if(brush && brush.pts.length>1) drawOne({type:'brush', pts:brush.pts}, true);
   if(pend) drawPend(pend);
   if(measure) drawMeasure(measure);
-  requestAnimationFrame(renderLoop);
 }
 if(window.ResizeObserver) new ResizeObserver(()=>sizeOvl()).observe(mainPane);
 
@@ -1325,6 +1348,7 @@ function clearAll(){ if(!DRAWINGS.length) return;
 ovl.addEventListener('pointerdown', e=>{
   if(S.tool==='cursor' || !mainSeries) return;
   e.preventDefault();
+  markDirty();
   if(S.tool==='erase'){ eraseAt(hitTest(evPos(e).x, evPos(e).y)); return; }
   if(S.tool==='alert'){
     const pa = evPos(e);
@@ -1364,6 +1388,7 @@ ovl.addEventListener('pointerdown', e=>{
 });
 ovl.addEventListener('pointermove', e=>{
   if(!mainSeries) return;
+  markDirty();              /* قلم/خط‌کش/پیش‌رسمِ در حالِ کشیدن — رندرِ زنده */
   const p = evPos(e);
   if(measure){ if(p.t!=null && p.price!=null) measure.p2=p; return; }
   if(brush){ const last=brush.pts[brush.pts.length-1];
@@ -1371,6 +1396,7 @@ ovl.addEventListener('pointermove', e=>{
   if(pend){ if(dist(pend.pts[0],p)>6) dragMoved=true; pend.p2p=p; }
 });
 ovl.addEventListener('pointerup', e=>{
+  markDirty();
   if(S.tool==='measure' && measure) return;
   if(brush){ if(brush.pts.length>=3) commit({type:'brush', pts:brush.pts}); brush=null; return; }
   if(pend && CLICKS[pend.type]===2 && dragMoved){
@@ -1383,7 +1409,7 @@ ovl.addEventListener('pointerup', e=>{
   }
 });
 window.addEventListener('keydown', e=>{
-  if(e.key==='Escape'){ pend=null; measure=null; brush=null; selIdx=-1; drag=null; setTool('cursor'); }
+  if(e.key==='Escape'){ pend=null; measure=null; brush=null; selIdx=-1; drag=null; setTool('cursor'); markDirty(); }
   /* + و = و - = بزرگ/کوچک‌کردنِ کندل‌ها (وقتی در حال تایپ نیستیم) */
   const _ae=document.activeElement;
   if((e.key==='+'||e.key==='='||e.key==='-') && !(_ae && (_ae.tagName==='INPUT' || _ae.tagName==='TEXTAREA'))){
@@ -1425,9 +1451,9 @@ mainPane.addEventListener('pointerdown', e=>{
     return;
   }
   const h = hitTest(x,y);
-  if(h<0){ selIdx=-1; return; }   // خروج از انتخاب — چارت آزاد است تا پن شود
+  if(h<0){ selIdx=-1; markDirty(); return; }   // خروج از انتخاب — چارت آزاد است تا پن شود
   e.stopPropagation(); e.preventDefault();
-  selIdx=h;
+  selIdx=h; markDirty();
   try{ mainPane.setPointerCapture(e.pointerId); }catch(err){}
   const p = evPos(e);
   drag={mode:'move', idx:h, orig:cpDraw(DRAWINGS[h]), grab:{t:p.t, price:p.price}, cx:e.clientX, cy:e.clientY, moved:false};
@@ -1435,6 +1461,7 @@ mainPane.addEventListener('pointerdown', e=>{
 }, true);
 window.addEventListener('pointermove', e=>{
   if(drag){
+    markDirty();            /* جابه‌جاییِ زنده‌ی رسم — بدونِ این، رسم با تاخیرِ ۲ثانیه‌ای دنبال می‌شود */
     if(Math.abs(e.clientX-drag.cx)+Math.abs(e.clientY-drag.cy)>2) drag.moved=true;
     const d = DRAWINGS[drag.idx]; if(!d){ drag=null; return; }
     const p = evPos(e);
@@ -1461,7 +1488,7 @@ window.addEventListener('pointerup', e=>{
     UNDOS.push({op:'move', idx:drag.idx, before:drag.orig, after:cpDraw(DRAWINGS[drag.idx])});
     REDOS=[]; saveDraw();
   }
-  drag=null; mainPane.style.cursor='';
+  drag=null; mainPane.style.cursor=''; markDirty();
 }, true);
 /* دابل‌کلیک روی هر چیز روی چارت = بستن/حذف فوری (هشدار یا رسم) — قابل واگرد */
 mainPane.addEventListener('dblclick', e=>{
@@ -1547,7 +1574,7 @@ function applyPanes(){
 function toggleInd(k){
   S.ind[k] = !S.ind[k]; saveInd();
   if(k==='plines'){ applySigLines(); return; }
-  if(k==='zones'){ return; }   /* renderLoop هر فریم با S.ind.zones می‌کشد — فریم بعد خودش می‌رود */
+  if(k==='zones'){ return; }   /* renderOvl با S.ind.zones می‌کشد — markDirty یک فریم بعد می‌کشد */
   if(k==='vp'){ return; }      /* پروفایلِ حجم هم کانواسی است — فریمِ بعد خودش می‌آید */
   if(PANE[k]){ FILL[k](); applyPanes(); return; }
   const grp = (keys)=>{ for(const s of keys) if(IND[s]) IND[s].applyOptions({visible:S.ind[k]}); };
@@ -2332,7 +2359,24 @@ applyLeg();
   chartMain.timeScale().setVisibleLogicalRange({ from: Math.max(0, n-win-2), to: n+4 }); })();
 sizeOvl();
 if(WANT_SECS) loadSeconds(WANT_SECS).then(ok=>{ if(ok && TFS[WANT_SECS]) setTF(WANT_SECS); });
-requestAnimationFrame(renderLoop);
+/* ---------- بستنِ توابعِ وضعیت‌ساز به رندرِ پوشانو ----------
+   بعد از هر تغییرِ وضعیت (تایم‌فریم، تم، ابزار، اندیکاتور، رسم، هشدار، داده‌ی زنده)
+   بومِ پوشانو یک فریم دوباره کشیده می‌شود — بدونِ حلقه‌ی همیشگی. توابعی که در این
+   لحظه هنوز تعریف نشده‌اند (مثل هشدارها در بخشِ بعدی) یا اصلاً روی window نیستند،
+   با saveAlerts/saveDraw یا شبکه‌ی ایمنیِ ۲ثانیه‌ای پوشش داده می‌شوند. */
+(function(){
+  const NAMES = ['rebuildMain','rebuildAllPanes','applyPanes','applyLog','applyTheme',
+                 'setTool','setTF','switchSym','commit','eraseAt','doUndo','doRedo',
+                 'clearAll','rpStep','rpPlayPause','zoomStep','sizeOvl','toggleInd',
+                 'livePoll','pollBA','refreshWL','miniPoll','loadSeconds','updateTitle'];
+  for(let i=0;i<NAMES.length;i++){
+    const n = NAMES[i]; const f = window[n];
+    if(typeof f==='function'){
+      window[n] = function(){ const r = f.apply(this, arguments); markDirty(); return r; };
+    }
+  }
+})();
+markDirty();                  /* اولین رسمِ پوشانو — بعد از چیدمانِ اولیه */
 """
 
 # ------------------------------------------------------------------ همگام‌سازی ابری رسم‌ها
@@ -2451,7 +2495,8 @@ _ALERT_JS = """
   const AL_KEY = ()=> 'nqtv:al:'+symKey();
   function loadAl(){ const v=safeParse(localStorage.getItem(AL_KEY())); return Array.isArray(v)? v.filter(a=>a && isFinite(parseFloat(a.price))) : []; }
   function saveLocalOnly(){ try{ localStorage.setItem(AL_KEY(), JSON.stringify(ALERTS)); }catch(e){} }
-  function saveAlerts(){ saveLocalOnly(); if(window.__alSyncQueue) window.__alSyncQueue(); }
+  function saveAlerts(){ saveLocalOnly(); if(window.__alSyncQueue) window.__alSyncQueue();
+    if(typeof markDirty==='function') markDirty(); }   /* هارنسِ جداگانه markDirty ندارد */
 
   let ALERTS = loadAl().slice(0,100);
 

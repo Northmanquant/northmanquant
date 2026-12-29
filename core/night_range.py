@@ -42,7 +42,11 @@ from core import agent_desk as AD
 from core import telegram as TG
 
 IRAN = timezone(timedelta(hours=3, minutes=30))    # ایران: ثابت UTC+3:30
-BINANCE = "https://api.binance.com"
+# هاست‌های بازارِ دادهٔ Binance به‌ترتیبِ تلاش — دامنهٔ vision اول است چون از
+# سرورهای کلود (مثل GitHub Actions با IP آمریکا — جایی که api.binance.com
+# بلاک است و پاسخِ no-data می‌داد) و از شبکه‌های محدود هم باز می‌شود؛
+# خودِ پروژه هم برای کندل‌ها همین دامنه را استفاده می‌کند (core/crypto_candles.py).
+BINANCE_HOSTS = ("https://data-api.binance.vision", "https://api.binance.com")
 DATA = Path(__file__).resolve().parent / "data"
 STATE_PATH = DATA / "nq_night_range.json"
 DESK_LOG = AD.LOG_PATH            # دفترِ میزِ عامل‌ها — در تست با مسیرِ موقت عوض می‌شود
@@ -86,19 +90,25 @@ def _base_of(raw: str) -> str:
 
 def _klines(base: str, start_ms: int, end_ms: int, *,
             _fetch: Fetch = None) -> List[List[Any]]:
-    """کندل‌های 5m Binance در بازه — واقعی؛ خرابی = [] (صادقانه)."""
+    """کندل‌های 5m Binance در بازه — واقعی؛ خرابی = [] (صادقانه).
+    هاست‌ها به‌ترتیبِ BINANCE_HOSTS امتحان می‌شوند؛ اولین پاسخِ سالمِ برنده است."""
     import requests  # noqa: PLC0415
     fn = _fetch or requests.get
-    try:
-        r = fn(f"{BINANCE}/api/v3/klines", params={
-            "symbol": f"{base}USDT", "interval": "5m",
-            "startTime": int(start_ms), "endTime": int(end_ms), "limit": 30,
-        }, timeout=12)
-        rows = r.json() if hasattr(r, "json") else r
-        return rows if isinstance(rows, list) else []
-    except Exception as e:  # noqa: BLE001 — شبکهٔ خراب، عدد ساختگی نداریم
-        print(f"⚠️ night_range klines ناموفق: {e}", flush=True)
-        return []
+    last_err: Any = None
+    for host in BINANCE_HOSTS:
+        try:
+            r = fn(f"{host}/api/v3/klines", params={
+                "symbol": f"{base}USDT", "interval": "5m",
+                "startTime": int(start_ms), "endTime": int(end_ms), "limit": 30,
+            }, timeout=12)
+            rows = r.json() if hasattr(r, "json") else r
+            if isinstance(rows, list):
+                return rows
+            last_err = f"{host} پاسخِ غیرمنتظرهٔ {type(rows).__name__} داد"
+        except Exception as e:  # noqa: BLE001 — شبکهٔ خراب، عدد ساختگی نداریم
+            last_err = e
+    print(f"⚠️ night_range klines ناموفق: {last_err}", flush=True)
+    return []
 
 
 def fetch_candle(base: str, day_ir: datetime, *,

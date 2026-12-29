@@ -370,7 +370,7 @@ def live_price(exchange: str, symbol: str) -> Optional[float]:
     if not sym or not base:
         return None
     ku = f"https://api.kucoin.com/api/v1/market/orderbook/level1?symbol={sym}"
-    bn = f"https://api.binance.com/api/v3/ticker/price?symbol={base}USDT"
+    bn = f"https://data-api.binance.vision/api/v3/ticker/price?symbol={base}USDT"  # از سرورهای کلود هم باز است
     okx = f"https://api.okx.com/api/v5/market/ticker?instId={base}-USDT"
     ex = str(exchange or "").lower()
     if "lighter" in ex:

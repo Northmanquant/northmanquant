@@ -1468,6 +1468,20 @@ def tf_bundle(exchange: str, symbol: str, tfs: tuple[str, ...], limit: int = 380
     return out
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def chart_data_bundle(exchange: str, symbol: str, interval: str) -> tuple:
+    """دادهٔ کاملِ چارتِ خصوصی در «یک کشِ ده‌دقیقه‌ای» — ضدِ لگ.
+    قبلاً هر rerun بعد از ۶۰ثانیه کلِ ~۱۵ تایم‌فریم را دوباره از صرافی می‌گرفت و
+    هر تعامل با صفحه چندثانیه معطلی می‌شد. حالا باندلِ همه‌ی تایم‌فریم‌ها یک‌جا
+    ۱۰دقیقه کش می‌شود؛ کندلِ آخرِ زنده سمتِ مرورگر مستقیم از صرافی می‌آید
+    (هر ۱۰ثانیه داخلِ خودِ چارت) پس تاریخچهٔ ۱۰دقیقه‌ای هیچ چیزی را کهنه نمی‌کند."""
+    df = fetch_candles(exchange, symbol, interval)
+    _chart_tfs = tuple(CHART_TFS) + tuple(CHART_TF_AGG.keys())
+    others = tuple(tf for tf in _chart_tfs if tf != interval)
+    tfs = tf_bundle(exchange, symbol, others)
+    return df, tfs
+
+
 def _fetch_candles(exchange: str, symbol: str, interval: str, limit: int, end_ms: int | None = None) -> pd.DataFrame:
     """یک صفحه کندل — حداکثر `_PAGE_CAP[exchange]` ردیف. end_ms انتهای پنجره (میلی‌ثانیه)
     برای صفحه‌بندی به عقب است؛ None یعنی «الان» (همان رفتار قدیمی)."""
@@ -3469,6 +3483,13 @@ def nav_remember(slug: str = "") -> None:
     iframe_html(js, height=1)
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _trust_counts() -> tuple:
+    """شمارنده‌های لایه‌ی اعتماد (دو خواندن از Supabase) با کشِ یک‌دقیقه‌ای — ضدِ لگ.
+    قبلاً هر rerunِ صفحه دو درخواستِ شبکه به Supabase می‌زد و هر تعامل کند می‌شد."""
+    return _tlog.count_real_orders(), _tlog.todays_spent()
+
+
 def main() -> None:
     import streamlit.components.v1 as components
 
@@ -3503,8 +3524,7 @@ def main() -> None:
         # --- لایه‌ی اعتماد ترید واقعی: وضعیت سقف‌ها، دفتر و لایتر --------------
         with st.expander("🛡 لایه‌ی اعتماد ترید", expanded=False):
             try:
-                _warm = _tlog.count_real_orders()
-                _spent = _tlog.todays_spent()
+                _warm, _spent = _trust_counts()
                 if _warm is None or _spent is None:
                     st.caption("⚠️ دفتر سفارش‌ها در دسترس نیست — سفارشِ واقعی قفل است (Paper آزاد).")
                 else:
@@ -4276,7 +4296,8 @@ def main() -> None:
         candle_count = 160
         show_fvg = True
         try:
-            df = fetch_candles(exchange, symbol, interval)
+            # کشِ ده‌دقیقه‌ای باندلِ چارت — ضدِ لگ؛ کندلِ زنده سمتِ مرورگر از صرافی می‌آید
+            df, _tfs_other = chart_data_bundle(exchange, symbol, interval)
             d = add_indicators(df)
             price = float(d["close"].iloc[-1])
             dec = 2 if price >= 1000 else 4 if price >= 1 else 6
@@ -4296,10 +4317,8 @@ def main() -> None:
                          _n(r.close), _n(r.volume)] for r in dd.itertuples(index=False)]
 
             _tfs = {interval: _raw_candles(d)}
-            # همه‌ی تایم‌فریم‌های چارت: بومی + تجمیعی (2m/10m/45m/3h/2D/3D) — ثانیه‌ای‌ها سمت مرورگر از Binance
-            _chart_tfs = tuple(CHART_TFS) + tuple(CHART_TF_AGG.keys())
-            _tfs.update(tf_bundle(exchange, symbol, tuple(
-                tf for tf in _chart_tfs if tf != interval)))
+            # بقیه‌ی تایم‌فریم‌ها از همان کشِ باندل می‌آیند — بدونِ شبکه در rerunها
+            _tfs.update(_tfs_other)
 
             _tv_zones = []
             if show_fvg:

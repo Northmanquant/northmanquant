@@ -1,29 +1,37 @@
 # -*- coding: utf-8 -*-
-"""core/noon_agents.py — روتینِ روزانهٔ ۱۲:۴۵ ایران (درخواستِ کاربر 2026-12-29)
-==============================================================================
-درخواستِ کاربر: «می‌خوام این ارزها رو برام گزارش روزانه بفرسته مطابق ساعتِ ۱۲:۴۵:
-BTC · ETH · BNB · Gold. از زمانِ شروع تا یک ساعت کندل‌ها رو جهت‌گیری و اندازه‌گیری
-کنن؛ بعد ایجنت‌ها بر اساسِ داده‌های اون یک ساعت پوزیشن باز کنن و نتیجه رو بفرسته
-برای ربات تا ببینیم کدومشون موفق‌تر بودن.»
+"""core/noon_agents.py — روتینِ شبانهٔ ایجنت‌ها، ساعتِ ۰۰:۴۵ نیمه‌شبِ ایران
+================================================================================
+درخواستِ کاربر: «می‌خوام BTC · ETH · BNB · Gold رو روزانه مطابق ساعتِ ۰۰:۴۵ شب
+گزارش بده؛ از زمانِ شروع تا یک ساعت کندل‌ها رو جهت‌گیری و اندازه‌گیری کنن؛ بعد
+ایجنت‌ها بر اساسِ داده‌های اون یک ساعت پوزیشن باز کنن و نتیجه رو بفرسته برای
+ربات تا ببینیم کدومشون موفق‌تر بودن.» — و تکمیلِ بعدی: «عامل‌ها گزارشِ کارشون
+رو به ایجنت‌های تازه‌ای بدن تا اونا تحلیلِ قوی‌تر و دقیق‌تری انجام بدن و معلوم
+شه چقدر به سود‌دهی و واقعیت نزدیک‌ترن.»
 
-منحنیِ کار (سروری — مستقل از اپ، دقیقاً مثل روتینِ شبانهٔ 00:45):
-  • پنجرهٔ اندازه‌گیری: ۱۲:۴۵ → ۱۳:۴۵ ایران — کندل‌های ۵دقیقه‌ای (۱۲ کندل).
+منحنیِ کار (سروری — مستقل از اپ):
+  • پنجرهٔ اندازه‌گیری: ۰۰:۴۵ → ۰۱:۴۵ ایران — کندل‌های ۵دقیقه‌ای واقعی (۱۲ کندل).
   • نمادها: BTC · ETH · BNB از Binance spot واقعی (با فال‌بکِ هاست‌ها)؛
     طلا از یاهو فاینانس (XAUUSD=X → GC=F) و اگر هیچ‌کدام نبود پروکسیِ PAXG از
     Binance — منبعِ هر نماد صادقانه در پیام ذکر می‌شود.
   • اندازه‌گیریِ کندل‌های پنجره: تعدادِ سبز/قرمز، حرکتِ خالصِ درصد، جهتِ کلی،
     بزرگ‌ترین کندل، میانگینِ بدنه و دامنه.
-  • هشت عاملِ «دفترِ ایجنت‌ها» (همان نام‌های اپ) روی داده‌های همان یک ساعت رأی
-    می‌دهند؛ رأیِ غیرِخنثی = ورودِ کاغذی (لانگ/شورت) با قیمتِ پایانیِ پنجره.
-  • پیامِ ~۱۳:۴۶ ایران: اندازه‌گیری + ورودهای ایجنت‌ها.
-  • پیامِ ~۱۲:۴۶ ایرانِ فردا: بستنِ پوزیشن‌های دیروز با قیمتِ لحظه‌ای + نتیجهٔ هر
-    عامل + لیدربوردِ تجمعی (برد/باخت + مجموعِ درصد) → «کدام عامل موفق‌تر است».
+  • هشت عاملِ «دفترِ ایجنت‌ها» روی داده‌های همان یک ساعت رأی می‌دهند؛ رأیِ
+    غیرِخنثی = ورودِ کاغذی (لانگ/شورت) با قیمتِ پایانیِ پنجره.
+  • لایهٔ سرپرست‌ها: گزارشِ کارِ همهٔ عامل‌ها به سه ایجنتِ سرپرستِ تازه می‌رسد —
+    «اجماع» (رأیِ وزن‌دار با کارنامهٔ تجمعی)، «مخالف‌خوان» (چالشِ اکثریتِ
+    غیرقاطع) و «ریسک» (فقط در باندِ حرکتِ سالم). ورودِ کاغذی‌شان جدا ثبت می‌شود
+    تا در لیدربوردِ خودشان با عامل‌ها مقایسه شوند: «چقدر به سود‌دهی و واقعیت
+    نزدیک‌ترن».
+  • پیامِ ~۰۱:۴۶ ایران: اندازه‌گیری + ورودهای عامل‌ها و سرپرست‌ها.
+  • پیامِ ~۰۰:۴۶ ایرانِ شبِ بعد: بستنِ پوزیشن‌های شبِ قبل با قیمتِ لحظه‌ای +
+    نتیجه + دو لیدربوردِ تجمعی (عامل‌ها / سرپرست‌ها) + مقایسهٔ بهترین‌ها.
   • فقط نتیجهٔ همین روتین به ربات می‌رود — دروازهٔ tag با «noon_agents».
   • هیچ عددی ساختگی نیست؛ نبودِ داده = گزارشِ صادقانهٔ no-data. ترید کاغذی است.
 
-اجرا: scripts/noon_agents_ci.py روی GitHub Actions با دو cron روزانه
-(۰۹:۴۶ و ۱۰:۴۶ UTC = ۱۲:۴۶ و ۱۳:۴۶ ایران). اجرای دستی هم امن است — ضدِتکرار
-روی فایلِ وضعیت است."""
+اجرا: scripts/noon_agents_ci.py روی GitHub Actions با دو cron شبانه
+(۲۱:۱۶ و ۲۲:۱۶ UTC = ۰۰:۴۶ و ۰۱:۴۶ ایران). اجرای دستی هم امن است — ضدِتکرار
+روی فایلِ وضعیت است. (نامِ داخلیِ «noon» فقط شناسهٔ تاریخیِ فایل/تگ است؛ روتین
+نیمه‌شبِ ایران است.)"""
 from __future__ import annotations
 
 import json
@@ -42,7 +50,7 @@ BINANCE_HOSTS = ("https://data-api.binance.vision", "https://api.binance.com")
 DATA = Path(__file__).resolve().parent / "data"
 STATE_PATH = DATA / "nq_noon_agents.json"
 
-WINDOW_HM = (12, 45)          # شروعِ پنجره: ۱۲:۴۵ ایران
+WINDOW_HM = (0, 45)           # شروعِ پنجره: ۰۰:۴۵ نیمه‌شبِ ایران
 WINDOW_MIN = 60               # یک ساعتِ اندازه‌گیری
 TF_MS = 5 * 60_000            # کندلِ ۵ دقیقه‌ای
 MOVE_EPS = 0.05               # حدِ جهتِ کلی (٪) — زیرِ آن «خنثی»
@@ -342,7 +350,135 @@ def agent_entries(per_symbol: Dict[str, List[list]]) -> List[Dict[str, Any]]:
                 entries.append({
                     "agent": a["key"], "agent_en": a["en"], "symbol": key,
                     "dir": "long" if d > 0 else "short",
-                    "entry": entry_px, "why": why,
+                    "entry": entry_px, "why": why, "kind": "agent",
+                })
+    return entries
+
+
+# ------------------------------------------------------------------ سرپرست‌ها
+# درخواستِ تکمیلیِ کاربر: «اون ۵ تا ایجنت گزارشِ کار بدن به این ایجنت‌های جدید
+# تا اونا تحلیلِ قوی‌تر و دقیق‌تر انجام بدن؛ ببینن چقدر به سود‌دهی و واقعیت
+# نزدیک‌تره.» — گزارشِ کارِ همهٔ عامل‌ها (رأی‌ها) به سه سرپرستِ تازه می‌رسد؛
+# هر سرپرست با روشِ خودش رأی می‌دهد، ورودِ کاغذیِ جداگانه می‌گیرد و در
+# لیدربوردِ خودش با عامل‌ها مقایسه می‌شود.
+SUPERVISORS: List[Dict[str, str]] = [
+    {"key": "سرپرست اجماع", "en": "CONSENSUS", "tag": "SU-C", "color": "#38bdf8"},
+    {"key": "سرپرست مخالف‌خوان", "en": "CONTRARIAN", "tag": "SU-K", "color": "#f43f5e"},
+    {"key": "سرپرست ریسک", "en": "RISK GUARD", "tag": "SU-R", "color": "#facc15"},
+]
+
+
+def _agent_weight(akey: str, cum: Optional[Dict[str, Any]]) -> float:
+    """وزنِ رأیِ هر عامل برای سرپرستِ اجماع — کارنامهٔ تجمعی حرف می‌زند:
+    سوددهٔ ثبت‌شده (≥۳ ورود) = ۱.۵ · ضرردهٔ ثبت‌شده = ۰.۷۵ · بی‌کارنامه = ۱.۰"""
+    c = (cum or {}).get(akey) or {}
+    try:
+        n = int(c.get("entries") or 0)
+        p = float(c.get("pnl") or 0.0)
+    except (TypeError, ValueError):
+        return 1.0
+    if n >= 3:
+        return 1.5 if p > 0 else 0.75
+    return 1.0
+
+
+def sup_consensus(votes: List[Tuple[str, int]], m: Optional[dict] = None,
+                  cum: Optional[Dict[str, Any]] = None) -> Tuple[int, str]:
+    """سرپرستِ اجماع — رأیِ وزن‌دارِ کارنامه‌دار؛ وزنِ دوپاره = ورود نمی‌کند."""
+    if len(votes) < 4:
+        return 0, "رأیِ کافی نیست (کمتر از ۴ رأیِ غیرِخنثی)"
+    w_up = sum(_agent_weight(a, cum) for a, d in votes if d > 0)
+    w_dn = sum(_agent_weight(a, cum) for a, d in votes if d < 0)
+    total = w_up + w_dn
+    if total <= 0:
+        return 0, "رأیِ وزن‌داری نیست"
+    share = max(w_up, w_dn) / total
+    if share < 0.6:
+        return 0, f"وزنِ رأی‌ها دوپاره‌است ({share * 100:.0f}٪ با اکثریت) — ورود نمی‌کنم"
+    return (1 if w_up > w_dn else -1), \
+        f"{share * 100:.0f}٪ِ وزنِ رأی‌ها با اکثریت هم‌جهت است — کارنامهٔ سودده‌ها سنگین‌تر"
+
+
+def sup_contrarian(votes: List[Tuple[str, int]], m: Optional[dict] = None,
+                   cum: Optional[Dict[str, Any]] = None) -> Tuple[int, str]:
+    """سرپرستِ مخالف‌خوان — اکثریتِ غیرقاطعِ عامل‌ها را به چالش می‌کشد."""
+    if len(votes) < 4:
+        return 0, "رأیِ کافی نیست"
+    ups = sum(1 for _, d in votes if d > 0)
+    downs = len(votes) - ups
+    maj = max(ups, downs)
+    if maj == len(votes):
+        return 0, "همهٔ عامل‌ها یکدست رأی دادند — جایی برای شکارِ معکوس نیست"
+    if maj / len(votes) >= 0.75:
+        return (-1 if ups > downs else 1), \
+            f"اکثریتِ {maj} از {len(votes)} قاطع نیست — خلافِ جریانِ جمع رأی می‌دهم"
+    return 0, f"رأی‌ها پراکنده‌اند ({maj} از {len(votes)}) — معکوسِ قابلِ اتکا نیست"
+
+
+def sup_risk(votes: List[Tuple[str, int]], m: Optional[dict] = None,
+             cum: Optional[Dict[str, Any]] = None) -> Tuple[int, str]:
+    """سرپرستِ ریسک — فقط در باندِ حرکتِ سالم با اکثریت؛ تعقیبِ پیک ممنوع."""
+    if not m:
+        return 0, "اندازه‌گیریِ پنجره نیست — بدونِ متر، معامله هم نیست"
+    mv, rng = abs(float(m.get("move") or 0.0)), float(m.get("range") or 0.0)
+    if mv < 0.10:
+        return 0, f"حرکتِ {mv:.2f}٪ِ پنجره بی‌کشش است"
+    if mv > 1.2 or rng > 1.8:
+        return 0, f"حرکتِ {mv:.2f}٪ و دامنهٔ {rng:.2f}٪ تند است — تعقیبِ پیکِ حرکت ممنوع"
+    if len(votes) < 3:
+        return 0, "رأیِ کافی نیست"
+    ups = sum(1 for _, d in votes if d > 0)
+    if ups * 2 == len(votes):
+        return 0, "رأی‌ها سرِ به‌سرِ هم‌اند — جهتِ امنی نیست"
+    return (1 if ups * 2 > len(votes) else -1), \
+        f"حرکتِ سالمِ {mv:.2f}٪ (دامنهٔ {rng:.2f}٪) — هم‌جهت با اکثریت، با گاردِ ریسک"
+
+
+SUP_FNS: Dict[str, Callable[[List[Tuple[str, int]], Optional[dict], Optional[dict]],
+                            Tuple[int, str]]] = {
+    "سرپرست اجماع": sup_consensus,
+    "سرپرست مخالف‌خوان": sup_contrarian,
+    "سرپرست ریسک": sup_risk,
+}
+
+
+def agent_votes(per_symbol: Dict[str, List[list]]) -> Dict[str, List[Tuple[str, int]]]:
+    """گزارشِ کارِ عامل‌ها به ازای هر نماد — ورودیِ رسمیِ سرپرست‌ها."""
+    out: Dict[str, List[Tuple[str, int]]] = {}
+    for key in SYMBOL_KEYS:
+        rows = per_symbol.get(key) or []
+        if len(rows) < 6:
+            continue
+        vs: List[Tuple[str, int]] = []
+        for a in AGENTS:
+            d, _why = AGENT_FNS[a["key"]](rows)
+            if d:
+                vs.append((a["key"], d))
+        if vs:
+            out[key] = vs
+    return out
+
+
+def supervisor_entries(votes_per_symbol: Dict[str, List[Tuple[str, int]]],
+                       per_symbol: Dict[str, List[list]],
+                       measurement: Dict[str, Dict[str, Any]],
+                       cum: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """رأیِ سرپرست‌ها روی گزارشِ عامل‌ها + اندازه‌گیریِ پنجره + کارنامهٔ تجمعی —
+    رأیِ غیرِخنثی = ورودِ کاغذی با کلوزِ پایانیِ پنجره (مثل عامل‌ها)."""
+    entries: List[Dict[str, Any]] = []
+    for key in SYMBOL_KEYS:
+        votes = votes_per_symbol.get(key) or []
+        rows = per_symbol.get(key) or []
+        if len(rows) < 6 or len(votes) < 3:
+            continue
+        entry_px = float(rows[-1][4])
+        for s in SUPERVISORS:
+            d, why = SUP_FNS[s["key"]](votes, measurement.get(key) or {}, cum)
+            if d:
+                entries.append({
+                    "agent": s["key"], "agent_en": s["en"], "symbol": key,
+                    "dir": "long" if d > 0 else "short",
+                    "entry": entry_px, "why": why, "kind": "supervisor",
                 })
     return entries
 
@@ -375,11 +511,10 @@ _DIR_ICON = {"long": "🟢 لانگ", "short": "🔴 شورت"}
 
 def build_enter_message(day: str, measurement: Dict[str, Dict[str, Any]],
                         sources: Dict[str, str], entries: List[Dict[str, Any]]) -> str:
-    """پیامِ ~۱۳:۴۶ — اندازه‌گیریِ کندل‌ها + ورودهای ایجنت‌ها."""
+    """پیامِ ~۰۱:۴۶ — اندازه‌گیریِ کندل‌ها + ورودهای عامل‌ها و سرپرست‌ها."""
     dname = datetime.strptime(day, "%Y-%m-%d").strftime("%Y-%m-%d")
-    lines = [f"🕯 <b>پنجرهٔ ۱۲:۴۵→۱۳:۴۵ ایران — اندازه‌گیریِ کندل‌ها</b> ({dname})", ""]
+    lines = [f"🕯 <b>پنجرهٔ ۰۰:۴۵→۰۱:۴۵ ایران — اندازه‌گیریِ کندل‌ها</b> ({dname})", ""]
     icons = {s["key"]: s["icon"] for s in SYMBOLS}
-    names = {s["key"]: s["name"] for s in SYMBOLS}
     for key in SYMBOL_KEYS:
         m = measurement.get(key) or {}
         if not m:
@@ -393,41 +528,93 @@ def build_enter_message(day: str, measurement: Dict[str, Dict[str, Any]],
             f"حرکتِ <b>{m['move']:+.2f}٪</b> ({d_fa}) · "
             f"بزرگ‌ترینِ کندل: {m['biggest']['pct']:.2f}٪ · دامنه: {m['range']:.2f}٪")
     lines.append("")
-    if entries:
-        lines.append("🤖 <b>ورودهای کاغذیِ ایجنت‌ها</b> (بر اساسِ داده‌های همین یک ساعت):")
-        for e in entries:
-            lines.append(f"• <b>{e['agent']}</b> → {e['symbol']} {_DIR_ICON[e['dir']]} "
-                         f"@ {_fmt_px(e['entry'])} · {e['why']}")
+    ag = [e for e in entries if (e.get("kind") or "agent") == "agent"]
+    sup = [e for e in entries if e.get("kind") == "supervisor"]
+    if ag:
+        lines.append("🤖 <b>ورودهای کاغذیِ عامل‌ها</b> (بر اساسِ داده‌های همین یک ساعت):")
+        groups: Dict[Tuple[str, str], List[str]] = {}
+        px: Dict[Tuple[str, str], float] = {}
+        for e in ag:
+            k = (e["symbol"], e["dir"])
+            groups.setdefault(k, []).append(str(e["agent"]))
+            px[k] = float(e["entry"])
+        for (sym, d), names in groups.items():
+            lines.append(f"• {sym} {_DIR_ICON[d]} ×{len(names)} @ {_fmt_px(px[(sym, d)])} — "
+                         + "، ".join(names))
     else:
         lines.append("🤖 هیچ عاملی در این پنجره رأیِ غیرِخنثی نداد — ورودی ثبت نشد.")
     lines.append("")
-    lines.append("⏳ نتیجه و لیدربوردِ تجمعی، فردا حدودِ ۱۲:۴۶ به ربات می‌آید.")
+    if sup:
+        lines.append("🧠 <b>سرپرست‌ها — گزارشِ همهٔ عامل‌ها را گرفتند و خودشان تحلیل کردند:</b>")
+        for e in sup:
+            lines.append(f"• <b>{e['agent']}</b> → {e['symbol']} {_DIR_ICON[e['dir']]} "
+                         f"@ {_fmt_px(e['entry'])} · {e['why']}")
+    else:
+        lines.append("🧠 سرپرست‌ها در این پنجره رأیِ قابلِ ثبت نداشتند.")
+    lines.append("")
+    lines.append("⏳ نتیجه و لیدربوردِ تجمعی، فردا حدودِ ۰۰:۴۶ به ربات می‌آید.")
     return "\n".join(lines)
+
+
+def _is_sup(name: str) -> bool:
+    """نامِ سرپرست؟ (سرپرست‌ها با پیشوندِ «سرپرست» از عامل‌ها جدا می‌شوند)"""
+    return str(name).startswith("سرپرست")
 
 
 def build_report_message(day: str, rows: List[Dict[str, Any]],
                          leaderboard: List[Dict[str, Any]],
                          closed_at: str) -> str:
-    """پیامِ ~۱۲:۴۶ — نتیجهٔ پوزیشن‌های دیروز + لیدربوردِ تجمعی."""
-    lines = [f"📊 <b>گزارشِ روزانهٔ ایجنت‌ها</b> — نتیجهٔ پنجرهٔ ۱۲:۴۵ِ {day}",
+    """پیامِ ~۰۰:۴۶ — نتیجهٔ پوزیشن‌های شبِ قبل + دو لیدربوردِ تجمعی + مقایسه."""
+    lines = [f"📊 <b>گزارشِ روزانهٔ ایجنت‌ها</b> — نتیجهٔ پنجرهٔ ۰۰:۴۵ِ {day}",
              f"⏱ بسته‌شدن: {closed_at} ایران (نگه‌داری ~۲۳ ساعت)", ""]
+    order = {k: i for i, k in enumerate(SYMBOL_KEYS)}
     if rows:
-        lines.append("🧾 نتیجهٔ هر عامل (درصد):")
-        for r in rows:
-            ok = "✅" if r["pnl"] > 0 else "❌" if r["pnl"] < 0 else "➖"
-            exit_note = "" if r.get("got_price") else " · قیمتِ لحظه‌ای نیامد (بازار تعطیل؟)"
-            lines.append(f"• <b>{r['agent']}</b> · {r['symbol']} {_DIR_ICON[r['dir']]} "
-                         f"{_fmt_px(r['entry'])} → {_fmt_px(r['exit'])} · "
-                         f"<b>{r['pnl']:+.2f}٪</b> {ok}{exit_note}")
+        for kind, title in (("agent", "🧾 نتیجهٔ عامل‌ها (درصد):"),
+                            ("supervisor", "🧠 نتیجهٔ سرپرست‌ها (درصد):")):
+            sub = [r for r in rows if (r.get("kind") or "agent") == kind]
+            if not sub:
+                continue
+            lines.append(title)
+            groups: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+            for r in sub:
+                groups.setdefault((r["symbol"], r["dir"]), []).append(r)
+            for (sym, d), g in sorted(groups.items(),
+                                      key=lambda kv: (order.get(kv[0][0], 9), kv[0][1])):
+                names = "، ".join(str(x["agent"]) for x in g)
+                pnl = sum(float(x["pnl"]) for x in g) / len(g)
+                mark = "✅" if pnl > 0 else "❌" if pnl < 0 else "➖"
+                note = "" if all(x.get("got_price") for x in g) \
+                    else " · قیمتِ لحظه‌ای نیامد (بازار تعطیل؟)"
+                lines.append(f"• {sym} {_DIR_ICON[d]} — {names} · "
+                             f"{_fmt_px(g[0]['entry'])} → {_fmt_px(g[0]['exit'])} · "
+                             f"<b>{pnl:+.2f}٪</b> {mark}{note}")
+            lines.append("")
     else:
-        lines.append("🧾 دیروز هیچ عاملی رأیِ غیرِخنثی نداشت — پوزیشنی برای بستن نبود.")
-    lines.append("")
+        lines.append("🧾 دیروز هیچ عاملی و سرپرستی رأیِ غیرِخنثی نداد — پوزیشنی برای بستن نبود.")
+        lines.append("")
     if leaderboard:
-        lines.append("🏆 <b>لیدربوردِ مجموع</b> (از شروعِ روتین):")
-        for i, a in enumerate(leaderboard, 1):
-            medal = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else f"{i}."
-            lines.append(f"{medal} <b>{a['agent']}</b> — {a['entries']} ورود · "
-                         f"{a['wins']}✅/{a['losses']}❌ · مجموعِ <b>{a['pnl']:+.2f}٪</b>")
+        ags = [a for a in leaderboard if not _is_sup(a["agent"])]
+        sups = [a for a in leaderboard if _is_sup(a["agent"])]
+        for board, title in ((ags, "🏆 <b>لیدربوردِ عامل‌ها</b> (از شروعِ روتین):"),
+                             (sups, "🧠 <b>لیدربوردِ سرپرست‌ها</b> (از شروعِ روتین):")):
+            if not board:
+                continue
+            lines.append(title)
+            for i, a in enumerate(board, 1):
+                medal = "🥇" if i == 1 else "🥈" if i == 2 else "🥉" if i == 3 else f"{i}."
+                lines.append(f"{medal} <b>{a['agent']}</b> — {a['entries']} ورود · "
+                             f"{a['wins']}✅/{a['losses']}❌ · مجموعِ <b>{a['pnl']:+.2f}٪</b>")
+            lines.append("")
+        if ags and sups:
+            b_ag, b_sup = ags[0], sups[0]        # هر دو لیست مرتبِ نزولیِ سودند
+            if b_sup["pnl"] > b_ag["pnl"]:
+                verdict = "سرپرست‌ها جلوترند — تحلیلِ رویِ گزارشِ عامل‌ها تا حالا دقیق‌تر بوده"
+            elif b_sup["pnl"] < b_ag["pnl"]:
+                verdict = "عامل‌ها جلوترند — سرپرست‌ها هنوز به سودِ آن‌ها نرسیده‌اند"
+            else:
+                verdict = "پا به پایِ هم‌اند"
+            lines.append(f"⚔️ مقایسه: بهترینِ سرپرست <b>{b_sup['agent']}</b> ({b_sup['pnl']:+.2f}٪) "
+                         f"در برابرِ بهترینِ عامل <b>{b_ag['agent']}</b> ({b_ag['pnl']:+.2f}٪) — {verdict}")
     return "\n".join(lines)
 
 
@@ -473,12 +660,15 @@ def run_enter(now_ir: Optional[datetime] = None, *, bot: bool = True,
     per, sources = fetch_window(now_ir, _fetch=_fetch)
     measurement = {k: measure(v) for k, v in per.items()}
     measurement = {k: v for k, v in measurement.items() if v}
-    entries = agent_entries(per)
+    votes = agent_votes(per)
+    cum = st.get("cumulative") or {}          # کارنامهٔ تجمعی — وزنِ رأیِ سرپرستِ اجماع
+    entries = agent_entries(per) + supervisor_entries(votes, per, measurement, cum)
     msg = build_enter_message(day, measurement, sources, entries)
 
     w = {"entered": True, "enter_sent": False,
          "enter_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-         "measurement": measurement, "sources": sources, "entries": entries}
+         "measurement": measurement, "sources": sources, "entries": entries,
+         "votes": {k: [list(v) for v in vs] for k, vs in votes.items()}}
     st.setdefault("windows", {})[day] = w
     save_state(st, state_path)
 
@@ -531,6 +721,7 @@ def run_report(now_ir: Optional[datetime] = None, *, bot: bool = True,
         sign = 1 if e["dir"] == "long" else -1
         pnl = sign * (float(exit_px) / float(e["entry"]) - 1) * 100
         rows.append({"agent": e["agent"], "symbol": e["symbol"], "dir": e["dir"],
+                     "kind": str(e.get("kind") or "agent"),
                      "entry": float(e["entry"]), "exit": float(exit_px),
                      "pnl": round(pnl, 3), "got_price": got})
 
@@ -564,7 +755,7 @@ def run_report(now_ir: Optional[datetime] = None, *, bot: bool = True,
 def run_due(now: Optional[datetime] = None, *, bot: bool = True,
             _send: Send = None, _fetch: Fetch = None,
             state_path: Path = STATE_PATH) -> List[Tuple[str, str]]:
-    """بیدارباش: اول گزارشِ معوقه (جبرانِ ۱۲:۴۶ِ ازدست‌رفته)، بعد ورودِ امروز."""
+    """بیدارباش: اول گزارشِ معوقه (جبرانِ ۰۰:۴۶ِ ازدست‌رفته)، بعد ورودِ امروزِ (پس از ۰۱:۴۵)."""
     now = now or ir_now()
     out: List[Tuple[str, str]] = []
     rep = run_report(now, bot=bot, _send=_send, _fetch=_fetch, state_path=state_path)

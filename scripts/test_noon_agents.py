@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""test_noon_agents.py — تستِ «روتینِ روزانهٔ ۱۲:۴۵ ایجنت‌ها» + دروازهٔ tagِ نو
-==============================================================================
-همه‌چیز با تزریق (بدونِ شبکه، بدونِ رباتِ واقعی): پنجرهٔ ۱۲:۴۵→۱۳:۴۵ ایران با
-کندل‌های ساختگیِ قطعی → اندازه‌گیری → رأیِ هشت عامل → ورودِ کاغذی → بستنِ فردا
-با قیمتِ تزریقی → لیدربوردِ تجمعی → ضدِتکرار → دروازهٔ تلگرام.
+"""test_noon_agents.py — تستِ «روتینِ شبانهٔ ایجنت‌ها (۰۰:۴۵ ایران)» + سرپرست‌ها
+================================================================================
+همه‌چیز با تزریق (بدونِ شبکه، بدونِ رباتِ واقعی): پنجرهٔ ۰۰:۴۵→۰۱:۴۵ ایران با
+کندل‌های ساختگیِ قطعی → اندازه‌گیری → رأیِ هشت عامل → گزارشِ کار به سرپرست‌ها
+و رأیِ سرپرست‌ها → ورودِ کاغذی → بستنِ شبِ بعد با قیمتِ تزریقی → دو لیدربوردِ
+تجمعی → ضدِتکرار → دروازهٔ تلگرام.
 """
 import json
 import os
@@ -40,13 +41,13 @@ from core import noon_agents as NA  # noqa: E402
 from core import telegram as TG  # noqa: E402
 
 print("— ریاضیِ وقتِ ایران (UTC+3:30 ثابت) —")
-DAY1 = datetime(2026, 12, 30, 13, 46, tzinfo=NA.IRAN)
+DAY1 = datetime(2026, 12, 30, 1, 46, tzinfo=NA.IRAN)
 S1 = NA.window_start_ms(DAY1)
 E1 = NA.window_end_ms(DAY1)
 utc_start = datetime.fromtimestamp(S1 / 1000, __import__("datetime").timezone.utc)
-ok(utc_start.strftime("%Y-%m-%d %H:%M") == "2026-12-30 09:15",
-   "۱۲:۴۵ تهران = 09:15 UTC همان روز")
-ok(E1 == S1 + 60 * 60_000, "پایانِ پنجره = شروع + ۶۰ دقیقه (۱۳:۴۵)")
+ok(utc_start.strftime("%Y-%m-%d %H:%M") == "2026-12-29 21:15",
+   "۰۰:۴۵ تهران = 21:15 UTCِ شبِ قبل")
+ok(E1 == S1 + 60 * 60_000, "پایانِ پنجره = شروع + ۶۰ دقیقه (۰۱:۴۵)")
 
 
 # ------------------------------------------------------------ دادهٔ ساختگیِ قطعی
@@ -133,21 +134,63 @@ ok(len(eth_shorts) >= 6, f"ETH نزولی → {len(eth_shorts)} ورودِ شو�
 ok(all(e["symbol"] != "GOLD" for e in entries), "طلا بدونِ داده → بدونِ ورود")
 ok(all(abs(e["entry"] - RISING[-1][4]) < 1e-9 for e in btc_longs), "ورود با کلوزِ پایانیِ پنجره")
 
+print("— سرپرست‌ها: رأی روی گزارشِ کارِ عامل‌ها —")
+V_UP = [("روند EMA50", 1), ("مومنتوم", 1), ("شکست کانال", 1), ("سوپرترند", 1),
+        ("جریان پول", 1), ("FVG", 1), ("BVG", 1), ("بازگشت به میانگین", -1)]
+ok(len(NA.SUPERVISORS) == 3, "سه سرپرستِ تازه تعریف شده‌اند")
+ok(NA.sup_consensus(V_UP, None, {})[0] == 1, "اجماع: اکثریتِ وزنیِ لانگ روی ۷/۸")
+ok(NA.sup_contrarian(V_UP, None)[0] == -1, "مخالف‌خوان: خلافِ اکثریتِ ۷/۸ِ غیرقاطع")
+ok(NA.sup_contrarian([(f"a{i}", 1) for i in range(6)], None)[0] == 0,
+   "مخالف‌خوان: رأیِ یکدستِ جمع → بدونِ شکارِ معکوس")
+ok(NA.sup_risk(V_UP, {"move": 0.50, "range": 0.90})[0] == 1,
+   "ریسک: حرکتِ سالمِ ۰.۵٪ → هم‌جهت با اکثریت")
+ok(NA.sup_risk(V_UP, {"move": 6.17, "range": 6.30})[0] == 0,
+   "ریسک: حرکتِ تندِ ۶٪ → تعقیبِ پیک ممنوع")
+ok(NA.sup_risk(V_UP, {"move": 0.04, "range": 0.30})[0] == 0,
+   "ریسک: حرکتِ بی‌کشش → بدونِ ورود")
+V_TIE = [("ش۱", -1), ("ش۲", -1), ("ش۳", -1), ("ش۴", -1), ("ش۵", -1),
+         ("س۱", 1), ("س۲", 1), ("س۳", 1), ("س۴", 1), ("س۵", 1)]
+CUM_W = {name: {"entries": 5, "pnl": 3.0} for name in ("س۱", "س۲", "س۳", "س۴", "س۵")}
+ok(NA.sup_consensus(V_TIE, None, {})[0] == 0, "اجماع: تساویِ بی‌کارنامه → ورود نمی‌کند")
+ok(NA.sup_consensus(V_TIE, None, CUM_W)[0] == 1,
+   "اجماع: کارنامهٔ سودده سنگین‌تر از تعدادِ رأی است (تساویِ ۵/۵ → سمتِ سودده‌ها)")
+vm = NA.agent_votes({"BTC": RISING})
+ok(bool(vm.get("BTC")) and vm["BTC"][0][0] == "روند EMA50",
+   "گزارشِ کارِ عامل‌ها برای سرپرست‌ها ساخته می‌شود")
+sup_only = NA.supervisor_entries({"BTC": vm["BTC"]}, {"BTC": RISING},
+                                 {"BTC": NA.measure(RISING)}, {})
+ok(len(sup_only) == 2, f"روی حرکتِ تندِ BTC فقط اجماع و مخالف‌خوان وارد شدند ({len(sup_only)})")
+ok(all(e["kind"] == "supervisor" and e["entry"] == RISING[-1][4] for e in sup_only),
+   "ورودِ سرپرست‌ها: kind + کلوزِ پایانیِ پنجره")
+
 print("— اجرای پنجرهٔ امروز (run_enter با تزریق) —")
 TMP = Path(tempfile.mkdtemp())
 ST1 = TMP / "s1.json"
 SENT_LOG.clear()
 w, msg = NA.run_enter(DAY1, _send=send_stub, _fetch=fetch_stub, state_path=ST1)
 ok(w is not None and w["entered"] and w["enter_sent"], "پنجرهٔ ثبت و پیام رفت")
-ok("پنجرهٔ ۱۲:۴۵→۱۳:۴۵" in msg, "پیامِ ورود: سرتیترِ پنجره")
-ok("اندازه‌گیری" in msg and "ورودهای کاغذی" in msg, "پیامِ ورود: اندازه‌گیری + ورودها")
+ok("پنجرهٔ ۰۰:۴۵→۰۱:۴۵" in msg, "پیامِ ورود: سرتیترِ پنجرهٔ نیمه‌شب")
+ok("اندازه‌گیری" in msg and "ورودهای کاغذیِ عامل‌ها" in msg, "پیامِ ورود: اندازه‌گیری + ورودهای عامل‌ها")
+ok("سرپرست" in msg and "گزارشِ همهٔ عامل‌ها" in msg, "پیامِ ورود: بخشِ سرپرست‌ها با تحلیلِ خودشان")
 ok("BTC" in msg and "ETH" in msg and "GOLD" in msg, "هر چهار نماد در پیام")
 ok("یاهو" in msg, "منبعِ طلا (یاهو) صادقانه ذکر شده")
 meas = w["measurement"]
 ok(set(meas) == {"BTC", "ETH", "BNB", "GOLD"}, "اندازه‌گیریِ هر چهار نماد ذخیره شد")
 _syms = {e["symbol"] for e in w["entries"]}
 ok(_syms == {"BTC", "ETH", "BNB", "GOLD"}, "ورود برای هر چهار نماد ثبت شد (طلا هم)")
-ok(len(w["entries"]) >= 24, f"همهٔ رأی‌های غیرِخنثی ثبت شدند ({len(w['entries'])} ورود)")
+ag_n = sum(1 for e in w["entries"] if (e.get("kind") or "agent") == "agent")
+sup_n = sum(1 for e in w["entries"] if e.get("kind") == "supervisor")
+ok(ag_n >= 24, f"همهٔ رأی‌های غیرِخنثیِ عامل‌ها ثبت شدند ({ag_n} ورود)")
+ok(sup_n >= 9, f"سرپرست‌ها روی گزارشِ عامل‌ها ورود گرفتند ({sup_n} ورود)")
+btc_pairs = {(e["agent"], e["dir"]) for e in w["entries"]
+             if e["symbol"] == "BTC" and e.get("kind") == "supervisor"}
+ok(("سرپرست اجماع", "long") in btc_pairs and ("سرپرست مخالف‌خوان", "short") in btc_pairs,
+   "BTC تندِ صعودی: اجماع لانگ · مخالف‌خوان شورت")
+ok(all(a != "سرپرست ریسک" for a, _ in btc_pairs), "ریسک روی حرکتِ تندِ BTC ورود نکرد")
+gold_pairs = {(e["agent"], e["dir"]) for e in w["entries"]
+              if e["symbol"] == "GOLD" and e.get("kind") == "supervisor"}
+ok(("سرپرست ریسک", "long") in gold_pairs, "طلا با حرکتِ سالمِ ~۱٪: ریسک هم لانگ شد")
+ok(bool((w.get("votes") or {}).get("BTC")), "گزارشِ رأیِ عامل‌ها در وضعیت ذخیره شد")
 ok(SENT_LOG and SENT_LOG[0][0] == "noon_agents", "پیام با tag «noon_agents» رفت")
 st = NA.load_state(ST1)
 ok(st["windows"]["2026-12-30"]["enter_sent"] is True, "ضدِتکرار در فایلِ وضعیت")
@@ -157,12 +200,14 @@ SENT_LOG.clear()
 w2, msg2 = NA.run_enter(DAY1, _send=send_stub, _fetch=fetch_stub, state_path=ST1)
 ok(w2 is None and not SENT_LOG, "اجرای دومِ همان روز: هیچ کار و پیامی ندارد (ضدِتکرار)")
 
-print("— بستنِ فردا + لیدربورد (run_report با تزریق) —")
-DAY2 = datetime(2026, 12, 31, 12, 46, tzinfo=NA.IRAN)
+print("— بستنِ شبِ بعد + دو لیدربورد (run_report با تزریق) —")
+DAY2 = datetime(2026, 12, 31, 0, 46, tzinfo=NA.IRAN)
 SENT_LOG.clear()
 rep, rmsg = NA.run_report(DAY2, _send=send_stub, _fetch=fetch_stub, state_path=ST1)
-ok(rep is not None and rep["day"] == "2026-12-30", "پنجرهٔ دیروز بسته شد")
-ok("گزارشِ روزانهٔ ایجنت‌ها" in rmsg and "لیدربوردِ مجموع" in rmsg, "پیامِ گزارش: نتیجه + لیدربورد")
+ok(rep is not None and rep["day"] == "2026-12-30", "پنجرهٔ شبِ قبل بسته شد (۰۰:۴۶ ایران)")
+ok("گزارشِ روزانهٔ ایجنت‌ها" in rmsg and "لیدربوردِ عامل‌ها" in rmsg, "پیامِ گزارش: نتیجه + لیدربوردِ عامل‌ها")
+ok("لیدربوردِ سرپرست‌ها" in rmsg and "⚔️" in rmsg, "لیدربوردِ سرپرست‌ها + مقایسهٔ بهترین‌ها")
+ok("نتیجهٔ سرپرست‌ها" in rmsg, "نتیجهٔ ورودهای سرپرست‌ها جداگانه در گزارش")
 rows = rep["rows"]
 ok(all(r["got_price"] for r in rows), "قیمتِ لحظه‌ایِ همهٔ نمادها آمد")
 btc_rows = [r for r in rows if r["symbol"] == "BTC" and r["dir"] == "long"]
@@ -183,20 +228,20 @@ print("— ضدِتکرارِ گزارش + dispatchِ run_due —")
 SENT_LOG.clear()
 rep2, _ = NA.run_report(DAY2, _send=send_stub, _fetch=fetch_stub, state_path=ST1)
 ok(rep2 is None and not SENT_LOG, "گزارشِ همان روز دوباره نمی‌رود")
-out = NA.run_due(datetime(2026, 12, 31, 12, 46, tzinfo=NA.IRAN),
+out = NA.run_due(datetime(2026, 12, 31, 0, 46, tzinfo=NA.IRAN),
                  _send=send_stub, _fetch=fetch_stub, state_path=ST1)
-ok(out == [], "۱۲:۴۶ با هیچ پنجرهٔ معوقی: هیچ پیامی نمی‌رود")
+ok(out == [], "۰۰:۴۶ با هیچ پنجرهٔ معوقی: هیچ پیامی نمی‌رود")
 SENT_LOG.clear()
-out = NA.run_due(datetime(2026, 12, 30, 12, 46, tzinfo=NA.IRAN),
+out = NA.run_due(datetime(2026, 12, 30, 0, 46, tzinfo=NA.IRAN),
                  _send=send_stub, _fetch=fetch_stub, state_path=ST1)
-ok(out == [], "قبل از ۱۳:۴۵: ورودی انجام نمی‌شود (پنجره هنوز تمام نشده)")
+ok(out == [], "قبل از ۰۱:۴۵: ورودی انجام نمی‌شود (پنجره هنوز تمام نشده)")
 SENT_LOG.clear()
 out = NA.run_due(DAY1, _send=send_stub, _fetch=fetch_stub, state_path=ST1)
-ok(out == [], "۱۳:۴۶ِ همان روزِ ثبت‌شده: ضدِتکرار — پیامِ دوباره نمی‌رود")
+ok(out == [], "۰۱:۴۶ِ همان شبِ ثبت‌شده: ضدِتکرار — پیامِ دوباره نمی‌رود")
 SENT_LOG.clear()
-out = NA.run_due(datetime(2026, 12, 31, 13, 46, tzinfo=NA.IRAN),
+out = NA.run_due(datetime(2026, 12, 31, 1, 46, tzinfo=NA.IRAN),
                  _send=send_stub, _fetch=fetch_stub, state_path=ST1)
-ok(len(out) == 1 and out[0][0] == "enter", "روزِ دومِ ۱۳:۴۶: پنجرهٔ جدید ثبت شد")
+ok(len(out) == 1 and out[0][0] == "enter", "شبِ دومِ ۰۱:۴۶: پنجرهٔ جدید ثبت شد")
 st = NA.load_state(ST1)
 ok(set(st["windows"]) == {"2026-12-30", "2026-12-31"}, "دو روز در دفترِ وضعیت")
 
@@ -235,8 +280,8 @@ m = NA.build_enter_message("2026-12-30", {"BTC": NA.measure(RISING)},
                            {"BTC": "Binance", "ETH": "no-data"}, [])
 ok("دادهٔ پنجره نیامد" in m, "نبودِ داده = گزارشِ صادقانه")
 ok("هیچ عاملی" in m, "بدونِ رأیِ غیرِخنثی = پیامِ شفاف")
-r = NA.build_report_message("2026-12-30", [], [], "12:46")
-ok("هیچ عاملی" in r, "روزِ بدونِ پوزیشن = پیامِ شفاف")
+r = NA.build_report_message("2026-12-30", [], [], "00:46")
+ok("هیچ عاملی" in r, "شبِ بدونِ پوزیشن = پیامِ شفاف")
 
 print(f"\nنتیجه: {_PASS} سبز · {_FAIL} قرمز")
 sys.exit(1 if _FAIL else 0)

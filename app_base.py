@@ -123,22 +123,67 @@ APP_VERSION = "v4.0 · validated-setup engine"
 
 LIVE_CSS = """
 <style>
-/* ضدلگ: نبض فقط با opacity (بدون box-shadow که هر فریم دوباره‌رسم می‌کند) */
+/* ── قواعدِ ضدلگ: هر انیمیشنِ دائم فقط transform/opacity است (روی GPU کامپوزیت می‌شود) ── */
 @keyframes nq-pulse-dot { 0%,100%{opacity:1} 50%{opacity:.35} }
-.nq-live-dot{width:10px;height:10px;border-radius:999px;background:#34d399;display:inline-block;animation:nq-pulse-dot 2.4s infinite}
+.nq-live-dot{width:10px;height:10px;border-radius:999px;background:#34d399;display:inline-block;animation:nq-pulse-dot 2.4s infinite;position:relative}
+/* هالهٔ رادار دورِ داتِ زنده — فقط transform+opacity روی شبه‌عنصرِ کوچک */
+.nq-live-dot::after{content:"";position:absolute;inset:-5px;border-radius:999px;border:1px solid rgba(52,211,153,.55);animation:nq-ripple 2.4s ease-out infinite}
+@keyframes nq-ripple { 0%{transform:scale(.55);opacity:.9} 100%{transform:scale(1.7);opacity:0} }
+
+/* ── قابِ نورانیِ چرخانِ استریپِ زنده — چرخشِ transform (لایهٔ GPU، بدونِ repaint) ── */
+@keyframes nq-spin { to{transform:rotate(360deg)} }
+.nq-live-shell{position:relative;border-radius:16px;padding:1.3px;overflow:hidden;isolation:isolate;margin:4px 0 12px}
+.nq-live-shell::before{content:"";position:absolute;inset:-120%;z-index:-1;will-change:transform;
+  background:conic-gradient(from 0deg,transparent 0deg,rgba(52,211,153,.55) 42deg,rgba(56,189,248,.55) 84deg,rgba(168,85,247,.45) 112deg,transparent 150deg,transparent 360deg);
+  animation:nq-spin 7s linear infinite}
+.nq-live-inner{position:relative;z-index:1;border-radius:15px;background:linear-gradient(165deg,rgba(9,15,30,.94),rgba(3,8,18,.96));padding:10px 14px;direction:rtl}
+
+/* ── شبکهٔ استریپ ── */
+.nq-strip{display:grid;grid-template-columns:1.5fr 1.15fr 1.35fr 1.05fr 1.05fr 1.05fr;gap:4px 16px;align-items:center}
+.nq-strip-top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:2px}
+.nq-chip{font-size:10.5px;font-weight:700;color:#a8b8cc;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.18);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.nq-chip.sym{color:#a5f3fc;border-color:rgba(56,189,248,.35)}
+.nq-l{font-size:10.5px;color:#8fa3bd;font-weight:700}
+.nq-v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;color:#f8fafc;font-variant-numeric:tabular-nums}
+@media (max-width:860px){ .nq-strip{grid-template-columns:repeat(3,1fr);gap:8px 10px} }
+
+/* ── فلشِ قیمت: فقط یک‌بار و فقط وقتی قیمت واقعاً تغییر کرد (رنگِ متنِ کوچک = بی‌هزینه) ── */
+@keyframes nq-flash-up { 0%{color:#34d399} 55%{color:#6ee7b7} 100%{color:#f8fafc} }
+@keyframes nq-flash-down { 0%{color:#fb7185} 55%{color:#fda4af} 100%{color:#f8fafc} }
+.nq-price{font-size:26px;line-height:1.15;letter-spacing:.2px}
+.nq-price.up{animation:nq-flash-up 1.1s ease-out 1}
+.nq-price.down{animation:nq-flash-down 1.1s ease-out 1}
+.nq-dir{font-size:12px;font-weight:900;margin-inline-start:6px}
+.nq-dir.u{color:#34d399} .nq-dir.d{color:#fb7185} .nq-dir.n{color:#475569}
+
+/* ── نوارِ کندل: خزشِ نرم تا بسته‌شدن — در هر rerun از همین‌جا ادامه می‌یابد ── */
+@keyframes nq-crawl { from{width:var(--nq-from,0%)} to{width:100%} }
+.nq-cbar{height:6px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden}
+.nq-cbar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#34d399);width:var(--nq-from,0%);animation:nq-crawl var(--nq-left,60s) linear forwards}
+.nq-cnt{font-family:ui-monospace,monospace;font-size:15px;font-weight:800;color:#cbd5e1;text-align:center}
+
+/* ── میلهٔ کوچکِ نمرهٔ همگرایی ── */
+.nq-sbar{height:5px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden;margin-top:3px}
+.nq-sbar>i{display:block;height:100%;border-radius:99px;background:#34d399}
+
+/* ── تیکرِ متحرک: ماسکِ محوِ لبه‌ها (ثابت و بی‌هزینه) + توقف با هاور ── */
 @keyframes nq-scroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-.nq-marquee{overflow:hidden;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(2,6,17,.55);padding:6px 0;direction:ltr}
-/* ضدلگ: will-change بومِ تیکر را به لایهٔ GPU می‌برد و سرعت هم نصف شد */
+.nq-marquee{overflow:hidden;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(2,6,17,.55);padding:6px 0;direction:ltr;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+/* ضدلگ: will-change بومِ تیکر را به لایهٔ GPU می‌برد */
 .nq-marquee-track{display:inline-flex;gap:30px;white-space:nowrap;animation:nq-scroll 72s linear infinite;padding-left:30px;will-change:transform}
 .nq-marquee:hover .nq-marquee-track{animation-play-state:paused}
 .nq-tick-item{font-family:ui-monospace,monospace;font-size:12px;color:#cbd5e1}
+.nq-tick-item>b{color:#e2e8f0}
 /* ضدلگ: درخششِ ثابت بجای انیمیشنِ text-shadow (بزرگ‌ترین سوزانندهٔ CPU مرورگر) */
 .nq-glow{text-shadow:0 0 14px rgba(56,189,248,.35)}
-@media (prefers-reduced-motion:reduce){ .nq-marquee-track{animation:none} .nq-live-dot{animation:none} }
+
+/* ── چیپ‌های سشنِ بازارها: برخاستِ نرم با هاور ── */
 .nq-sess-title{font-size:12.5px;font-weight:800;color:#94a3b8;margin:10px 0 0}
 .nq-sess-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
 .nq-sess-note{font-size:10.5px;color:#64748b;margin:2px 0 0}
-.nq-sess-chip{flex:1 1 148px;min-width:148px;max-width:230px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(2,6,17,.55);padding:8px 10px;direction:rtl;text-align:right}
+.nq-sess-chip{flex:1 1 148px;min-width:148px;max-width:230px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(2,6,17,.55);padding:8px 10px;direction:rtl;text-align:right;transition:transform .22s ease,border-color .22s ease}
+.nq-sess-chip:hover{transform:translateY(-2px);border-color:rgba(56,189,248,.4)}
 .nq-sess-row.en .nq-sess-chip{direction:ltr;text-align:left}
 .nq-sess-chip.on{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
 .nq-sess-chip.off{opacity:.8}
@@ -148,6 +193,11 @@ LIVE_CSS = """
 .nq-pill.closed{background:rgba(251,113,133,.16);color:#fb7185}
 .nq-sess-hours{font-family:ui-monospace,monospace;font-size:12px;color:#cbd5e1;margin-top:3px}
 .nq-sess-count{font-size:10.5px;color:#94a3b8;margin-top:2px}
+
+@media (prefers-reduced-motion:reduce){
+  .nq-marquee-track,.nq-live-dot,.nq-live-dot::after,.nq-live-shell::before,
+  .nq-price.up,.nq-price.down,.nq-cbar>i,.nq-sess-chip{animation:none;transition:none}
+}
 </style>
 """
 
@@ -346,8 +396,21 @@ def theme_css(t: dict, bg_image: str = "") -> str:
     )
     light = t["text"].lower() in ("#0f172a", "#111827", "#1e293b")
     sidebar_bg = t["bg2"]
+    hover_shadow = "rgba(15,23,42,.25)" if light else "rgba(0,0,0,.4)"
     return f"""
 <style>
+/* فونتِ فارسیِ وزیرمتن — اگر CDN در دسترس نبود، بی‌وقفه به فونتِ سیستم برمی‌گردد */
+@font-face {{ font-family:'Vazirmatn'; font-style:normal; font-weight:400; font-display:swap;
+  src:url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2') format('woff2'); }}
+@font-face {{ font-family:'Vazirmatn'; font-style:normal; font-weight:700; font-display:swap;
+  src:url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2') format('woff2'); }}
+@font-face {{ font-family:'Vazirmatn'; font-style:normal; font-weight:900; font-display:swap;
+  src:url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Black.woff2') format('woff2'); }}
+.stApp {{ font-family:'Vazirmatn',Vazir,Tahoma,'Segoe UI',ui-sans-serif,sans-serif; }}
+.stApp h1, .stApp h2, .stApp h3 {{ letter-spacing:-.2px; }}
+/* ورودِ نرمِ صفحه — فقط یک‌بار در بارگذاری و فقط با opacity (بی‌هزینه) */
+@keyframes nq-page-in {{ from{{opacity:0}} to{{opacity:1}} }}
+[data-testid="stAppViewContainer"] {{ animation:nq-page-in .5s ease-out 1; }}
 .stApp {{
     background: {bg_layer};
     background-size: cover;
@@ -356,27 +419,51 @@ def theme_css(t: dict, bg_image: str = "") -> str:
 }}
 section[data-testid="stSidebar"] > div {{ background: {sidebar_bg}; }}
 section[data-testid="stSidebar"] * {{ color: {t['text']} !important; }}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a {{ transition: background .18s ease; border-radius: 8px; }}
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a:hover {{ background: rgba(148,163,184,.09); }}
 .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp p, .stApp label,
 .stApp span, .stApp div[data-testid="stMarkdownContainer"] {{ color: {t['text']}; }}
 [data-testid="stMetric"] {{
     background: {t['surface']}; border: 1px solid rgba(148,163,184,0.18);
     border-radius: 14px; padding: 12px 14px;
+    transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }}
-[data-testid="stMetricValue"] {{ color: {t['accent']} !important; }}
+[data-testid="stMetric"]:hover {{
+    transform: translateY(-3px);
+    border-color: {t['accent']}66;
+    box-shadow: 0 12px 28px {hover_shadow};
+}}
+[data-testid="stMetricValue"] {{ color: {t['accent']} !important; font-variant-numeric: tabular-nums; }}
 div[data-testid="stExpander"] details {{
     background: {t['surface']}; border: 1px solid rgba(148,163,184,0.18);
     border-radius: 12px;
 }}
+div[data-testid="stExpander"] summary {{ transition: background .18s ease; border-radius: 12px; }}
+div[data-testid="stExpander"] summary:hover {{ background: rgba(148,163,184,.06); }}
 .stTabs [data-baseweb="tab-list"] {{ gap: 6px; }}
 .stTabs [data-baseweb="tab"] {{
     background: {t['surface']}; border-radius: 10px 10px 0 0; padding: 6px 14px;
+    transition: background .18s ease;
 }}
+.stTabs [data-baseweb="tab"]:hover {{ background: {t['accent']}22; }}
 .stTabs [aria-selected="true"] {{ border-bottom: 2px solid {t['accent']}; }}
 .stButton > button, .stDownloadButton > button {{
     border: 1px solid {t['accent']}55; border-radius: 10px;
+    transition: transform .16s ease, border-color .16s ease, background .16s ease;
 }}
+.stButton > button:hover {{ transform: translateY(-1px); border-color: {t['accent']}; }}
+.stButton > button:active {{ transform: scale(.97); }}
 .stDataFrame {{ border-radius: 12px; overflow: hidden; }}
+/* اسکرول‌بارِ لطیف */
+::-webkit-scrollbar {{ width: 9px; height: 9px; }}
+::-webkit-scrollbar-track {{ background: transparent; }}
+::-webkit-scrollbar-thumb {{ background: rgba(148,163,184,.28); border-radius: 99px; }}
+::-webkit-scrollbar-thumb:hover {{ background: rgba(148,163,184,.45); }}
 a {{ color: {t['accent']} !important; }}
+@media (prefers-reduced-motion:reduce) {{
+  [data-testid="stAppViewContainer"], [data-testid="stMetric"],
+  .stButton > button, .stTabs [data-baseweb="tab"] {{ animation:none !important; transition:none !important; }}
+}}
 </style>
 """
 
@@ -1154,10 +1241,14 @@ def build_edge_matrix_svg(d: pd.DataFrame, score_series: pd.Series) -> str:
 
 def _live_strip_impl(symbol: str, exchange: str, interval: str, dec: int, extra: dict | None = None) -> None:
     """
-    Live ticker strip — built with Streamlit native layout (st.columns) so it
-    re-renders safely inside `st.fragment`. Every value is computed BEFORE it is
-    placed in a string, so there is never a format-specifier that depends on a
-    runtime condition (that is what used to crash the previous version).
+    استریپِ زنده — یک بلوکِ HTML با قابِ نورانیِ چرخان + فلشِ قیمت + نوارِ کندلِ خزنده.
+    داخل st.fragment امن رندر می‌شود؛ همه‌ی مقادیر قبل از قرارگیری در رشته محاسبه
+    می‌شوند (هرگز format-specifierِ وابسته به شرطِ زمانِ اجرا نداریم).
+
+    زنده‌بودن بدونِ هزینه:
+      · قابِ چرخان → فقط transform روی GPU
+      · فلشِ قیمت → فقط وقتی قیمت واقعاً تغییر کرد، یک‌بار (رنگِ متنِ کوچک)
+      · نوارِ کندل → خزشِ CSS تا بسته‌شدن؛ هر rerun از همین‌جا ادامه می‌یابد
     """
     import time as _t
 
@@ -1167,16 +1258,24 @@ def _live_strip_impl(symbol: str, exchange: str, interval: str, dec: int, extra:
     prev = st.session_state.get("nq_last_price")
     price = tick["price"] if tick else None
 
+    # جهت و فلش — فلش فقط با تغییرِ واقعیِ قیمت پخش می‌شود (نه در هر rerun)
+    flash_cls = ""
+    direction = st.session_state.get("nq_arrow")
+    if direction not in ("u", "d"):
+        direction = "n"
     if price is not None and prev:
         if price > prev:
-            st.session_state["nq_arrow"] = "up"
+            direction, flash_cls = "u", "up"
         elif price < prev:
-            st.session_state["nq_arrow"] = "down"
+            direction, flash_cls = "d", "down"
+        st.session_state["nq_arrow"] = direction
     if price is not None:
         st.session_state["nq_last_price"] = price
+    dir_sym = {"u": "▲", "d": "▼"}.get(direction, "·")
+    dir_cls = {"u": "u", "d": "d"}.get(direction, "n")
 
     minutes = INTERVAL_MINUTES.get(interval, 60)
-    left = minutes * 60 - (int(_t.time()) % (minutes * 60))
+    left = max(1, minutes * 60 - (int(_t.time()) % (minutes * 60)))
     progress = max(0, min(100, int((1 - left / (minutes * 60)) * 100)))
     countdown = f"{left // 60:02d}:{left % 60:02d}"
 
@@ -1185,96 +1284,96 @@ def _live_strip_impl(symbol: str, exchange: str, interval: str, dec: int, extra:
         entry = float(state["entry"])
         pnl = (price - entry) / entry * 100 * (1 if state["status"] == "long" else -1)
 
-    cols = st.columns([1.4, 1.3, 1.6, 1.0, 1.0, 0.9], gap="small")
+    fa = get_lang() != "en"
+    price_txt = f"{price:,.{dec}f}" if price is not None else "—"
 
-    with cols[0]:
-        st.markdown(
-            "<span style='color:#a5f3fc;font-size:11px;font-weight:700'>"
-            "<span class='nq-live-dot'></span> LIVE · زنده</span>",
-            unsafe_allow_html=True,
+    # سلولِ bid/ask
+    if tick and tick.get("bid"):
+        bidask = (
+            f"<div style='font-size:11px;color:#8fa3bd'>Bid "
+            f"<b class='nq-v' style='font-size:12.5px;color:#34d399'>{tick['bid']:,.{dec}f}</b></div>"
+            f"<div style='font-size:11px;color:#8fa3bd'>Ask "
+            f"<b class='nq-v' style='font-size:12.5px;color:#fb7185'>{tick['ask']:,.{dec}f}</b></div>"
         )
-        price_txt = f"{price:,.{dec}f}" if price is not None else "—"
-        st.markdown(
-            f"<span class='nq-glow' style='font-family:ui-monospace,monospace;font-size:26px;"
-            f"font-weight:800;color:#f8fafc'>{price_txt}</span>",
-            unsafe_allow_html=True,
+    else:
+        bidask = "<div class='nq-l' style='opacity:.75'>bid/ask —</div>"
+
+    # سلولِ امتیازِ همگرایی + میلهٔ کوچک
+    if score is not None:
+        tone = "#34d399" if score >= 0 else "#fb7185"
+        sw = max(4, min(100, abs(int(score))))
+        score_html = (
+            f"<div class='nq-l'>{'امتیاز همگرایی' if fa else 'Confluence'}</div>"
+            f"<div class='nq-v' style='font-size:21px;color:{tone};line-height:1.15'>{score:+.0f}</div>"
+            f"<div class='nq-sbar'><i style='width:{sw}%;background:{tone}'></i></div>"
+        )
+    else:
+        score_html = (
+            f"<div class='nq-l'>{'امتیاز همگرایی' if fa else 'Confluence'}</div>"
+            "<div class='nq-v' style='font-size:21px;color:#475569'>—</div>"
         )
 
-    with cols[1]:
-        if tick and tick.get("bid"):
-            b, a = tick["bid"], tick["ask"]
-            st.markdown(
-                f"<div style='font-family:ui-monospace,monospace;font-size:11px;color:#94a3b8'>"
-                f"Bid <b style='color:#34d399'>{b:,.{dec}f}</b></div>"
-                f"<div style='font-family:ui-monospace,monospace;font-size:11px;color:#94a3b8'>"
-                f"Ask <b style='color:#fb7185'>{a:,.{dec}f}</b></div>",
-                unsafe_allow_html=True,
-            )
-        elif price is not None:
-            st.caption("bid/ask در دسترس نیست")
-
-    with cols[2]:
-        if score is not None:
-            tone = "#34d399" if score >= 0 else "#fb7185"
-            st.markdown(
-                "<div style='font-size:11px;color:#94a3b8;font-family:ui-monospace,monospace'>"
-                "امتیاز همگرایی</div>"
-                f"<div style='font-size:22px;font-weight:800;color:{tone};"
-                f"font-family:ui-monospace,monospace;line-height:1.1'>{score:+.0f}</div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            st.caption("امتیاز: —")
-
-    with cols[3]:
-        if pnl is not None and state.get("status"):
-            label = "🟢 لانگ" if state["status"] == "long" else "🔴 شورت"
-            tone = "#34d399" if pnl >= 0 else "#fb7185"
-            st.markdown(
-                "<div style='font-size:11px;color:#94a3b8'>پوزیشن فعال</div>"
-                f"<div style='font-size:12px;font-weight:700'>{label}</div>"
-                f"<div style='font-size:18px;font-weight:800;color:{tone};"
-                f"font-family:ui-monospace,monospace;line-height:1.1'>{pnl:+.2f}%</div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            st.markdown(
-                "<div style='font-size:11px;color:#94a3b8'>خارج از بازار</div>"
-                "<div style='font-size:18px;font-weight:800;color:#475569;"
-                "font-family:ui-monospace,monospace'>—</div>",
-                unsafe_allow_html=True,
-            )
-
-    with cols[4]:
-        if extra:
-            parts = []
-            if extra.get("mark"):
-                parts.append(
-                    "<div style='font-size:11px;color:#94a3b8'>Mark "
-                    f"<b style='color:#a5b4fc;font-family:ui-monospace,monospace'>"
-                    f"{extra['mark']:,.{dec}f}</b></div>"
-                )
-            if extra.get("open_interest") is not None:
-                parts.append(
-                    "<div style='font-size:11px;color:#94a3b8'>OI "
-                    f"<b style='color:#fbbf24;font-family:ui-monospace,monospace'>"
-                    f"{extra['open_interest']:,.2f}</b></div>"
-                )
-            if parts:
-                st.markdown("".join(parts), unsafe_allow_html=True)
-            else:
-                st.caption("—")
-        else:
-            st.caption("—")
-
-    with cols[5]:
-        st.markdown(
-            f"<div style='text-align:center;font-family:ui-monospace,monospace'>"
-            f"<div style='font-size:12px;color:#cbd5e1'>⏳ {countdown}</div></div>",
-            unsafe_allow_html=True,
+    # سلولِ پوزیشن
+    if pnl is not None and state.get("status"):
+        label = "🟢 لانگ" if state["status"] == "long" else "🔴 شورت"
+        tone = "#34d399" if pnl >= 0 else "#fb7185"
+        pos_html = (
+            f"<div class='nq-l'>{'پوزیشن فعال' if fa else 'Open position'}</div>"
+            f"<div style='font-size:12px;font-weight:700'>{label}</div>"
+            f"<div class='nq-v' style='font-size:18px;color:{tone};line-height:1.2'>{pnl:+.2f}%</div>"
         )
-        st.progress(progress, text=None)
-        st.caption("تا بستن کندل")
+    else:
+        pos_html = (
+            f"<div class='nq-l'>{'خارج از بازار' if fa else 'Flat'}</div>"
+            "<div class='nq-v' style='font-size:18px;color:#475569'>—</div>"
+        )
+
+    # سلولِ Lighter (Mark / OI)
+    ex_html = "<div class='nq-l' style='opacity:.75'>—</div>"
+    if extra:
+        parts = []
+        if extra.get("mark"):
+            parts.append(
+                f"<div style='font-size:11px;color:#8fa3bd'>Mark "
+                f"<b class='nq-v' style='font-size:12.5px;color:#a5b4fc'>{extra['mark']:,.{dec}f}</b></div>"
+            )
+        if extra.get("open_interest") is not None:
+            parts.append(
+                f"<div style='font-size:11px;color:#8fa3bd'>OI "
+                f"<b class='nq-v' style='font-size:12.5px;color:#fbbf24'>{extra['open_interest']:,.2f}</b></div>"
+            )
+        if parts:
+            ex_html = "".join(parts)
+
+    sym = _html_escape(str(symbol).replace("-USDT", ""))
+    live_lbl = "LIVE · زنده" if fa else "LIVE"
+    close_lbl = "تا بستن کندل" if fa else "to candle close"
+    html = f"""
+<div class='nq-live-shell'><div class='nq-live-inner'>
+  <div class='nq-strip'>
+    <div class='nq-strip-top'>
+      <span class='nq-chip sym'><span class='nq-live-dot'></span>&nbsp;{live_lbl}</span>
+      <span class='nq-chip sym'>🪙 {sym}</span>
+      <span class='nq-chip'>{_html_escape(str(exchange))}</span>
+      <span class='nq-chip'>⏱ {_html_escape(str(interval))}</span>
+    </div>
+    <div>
+      <span class='nq-glow nq-v nq-price {flash_cls}'>{price_txt}</span>
+      <span class='nq-dir {dir_cls}'>{dir_sym}</span>
+    </div>
+    <div>{bidask}</div>
+    <div>{score_html}</div>
+    <div>{pos_html}</div>
+    <div>{ex_html}</div>
+    <div>
+      <div class='nq-cnt'>⏳ {countdown}</div>
+      <div class='nq-cbar' style='--nq-from:{progress}%;--nq-left:{left}s'><i></i></div>
+      <div class='nq-l' style='text-align:center;margin-top:2px'>{close_lbl}</div>
+    </div>
+  </div>
+</div></div>
+"""
+    st.markdown(html, unsafe_allow_html=True)
 
 
 try:
@@ -1283,6 +1382,50 @@ try:
 except Exception:  # older Streamlit without fragment auto-rerun
     live_strip_auto = _live_strip_impl  # type: ignore
     live_strip_manual = _live_strip_impl  # type: ignore
+
+
+def live_clock_html() -> str:
+    """ساعتِ زندهٔ تهران + تاریخِ شمسی — داخلِ iframeِ سبکِ کامپوننت.
+
+    ثانیه‌شمار با setInterval داخلِ خودِ iframe تیک می‌خورد؛ یعنی حسِ «زنده»
+    بدونِ هیچ rerun و بدونِ هیچ ترافیکِ شبکه — فقط یک کامپوننتِ ثابتِ سبک.
+    اگر مرورگر Intl فارسی نداشت، تاریخ خالی می‌ماند و ساعت درست کار می‌کند.
+    """
+    return """
+<div id='nq-clock-root' style='display:flex;justify-content:center;margin:2px 0 10px;direction:rtl'>
+  <div style='display:inline-flex;align-items:center;gap:10px;background:rgba(2,6,17,.55);
+              border:1px solid rgba(148,163,184,.22);border-radius:12px;padding:7px 14px;
+              font-family:ui-monospace,SFMono-Regular,Menlo,monospace'>
+    <span style='width:9px;height:9px;border-radius:999px;background:#34d399;display:inline-block;
+                 animation:nq-clk-pulse 2.4s infinite'></span>
+    <span id='nq-clock-time' style='font-size:16px;font-weight:800;color:#e2e8f0;
+          font-variant-numeric:tabular-nums;letter-spacing:.5px'>--:--:--</span>
+    <span id='nq-clock-date' style='font-size:11.5px;color:#94a3b8;font-family:Tahoma,sans-serif'></span>
+    <span style='font-size:10px;color:#64748b;font-weight:700'>ساعتِ تهران</span>
+  </div>
+</div>
+<style>
+@keyframes nq-clk-pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+</style>
+<script>
+(function(){
+  var t = document.getElementById("nq-clock-time");
+  var d = document.getElementById("nq-clock-date");
+  var fT, fD;
+  try { fT = new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Asia/Tehran"}); }
+  catch(e) { fT = null; }
+  try { fD = new Intl.DateTimeFormat("fa-IR",{dateStyle:"full",timeZone:"Asia/Tehran"}); }
+  catch(e) { fD = null; }
+  function tick(){
+    var n = new Date();
+    if (fT) t.textContent = fT.format(n);
+    if (fD) { var s = fD.format(n); if (s) d.textContent = s; }
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+"""
 
 
 # ------------------------------------------------------------------ symbols
@@ -3631,6 +3774,12 @@ def main() -> None:
                     f"<div class='nq-marquee'><div class='nq-marquee-track'>{_items}{_items}</div></div>",
                     unsafe_allow_html=True,
                 )
+        except Exception:
+            pass
+
+        # ساعتِ زندهٔ تهران + تاریخِ شمسی — ثانیه‌شمارِ نرم بدونِ rerun (کامپوننتِ JS سبک)
+        try:
+            components.html(live_clock_html(), height=48, scrolling=False)
         except Exception:
             pass
 

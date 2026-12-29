@@ -20,7 +20,7 @@ var LineType={Simple:0,WithSteps:1};
 var PriceScaleMode={Normal:0,Logarithmic:1,Percentage:2};
 var DASH=[[],[1,3],[4,3],[8,5],[2,4]];
 var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-var TIME_AX_H=25, MIN_AX_W=44, MAX_AX_W=150, MIN_B=0.8, MAX_B=120;
+var TIME_AX_H=25, MIN_AX_W=44, MAX_AX_W=150, MIN_B=0.5, MAX_B=120;
 
 /* ---------- ابزارهای کوچک ------------------------------------------------ */
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
@@ -313,7 +313,9 @@ NQChart.prototype.draw=function(){
     var info=(sid==='right')? infoR : this._scaleInfo(sid,P,rng);
     this._drawSeries(ctx,S,P,rng,info);
   }
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,P.w,P.h); ctx.clip();
   this._drawMarkers(ctx,P,rng,infoR);
+  ctx.restore();
   this._drawPriceLines(ctx,P,infoR);
   this._drawCross(ctx,P,rng,infoR);
 };
@@ -364,10 +366,13 @@ NQChart.prototype._visRange=function(rng,len){
 };
 NQChart.prototype._drawSeries=function(ctx,S,P,rng,info){
   var kind=S.kind;
+  /* کلیپ به کادرِ پلات — کندل/خط/هیستوگرام هرگز روی محورِ قیمت نمی‌ریزند */
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,P.w,P.h); ctx.clip();
   if(kind==='candles') this._dCandles(ctx,S,P,rng,info);
   else if(kind==='bars') this._dBars(ctx,S,P,rng,info);
   else if(kind==='hist') this._dHist(ctx,S,P,rng,info);
   else this._dLineish(ctx,S,P,rng,info,kind);
+  ctx.restore();
   this._chips(ctx,S,P,info);
 };
 NQChart.prototype._dCandles=function(ctx,S,P,rng,info){
@@ -789,11 +794,7 @@ NQChart.prototype._pmove=function(e){
     this._dirty=true; this._needRange=true;
     return; }
   if(this._mode==='pax'){                 /* بالا=کشیدن (زومِ داخل) · پایین=فشردن (زومِ بیرون) */
-    var sc2=this._sc.right;
-    var k=Math.exp((p.y-this._py0)/240);
-    sc2.margins.top=clamp(this._m0.top*k,0.01,0.55);
-    sc2.margins.bottom=clamp(this._m0.bottom*k,0.01,0.70);
-    this._dirty=true;
+    this._zoomY(Math.exp((p.y-this._py0)/240));
     return; }
   if(this._mode==='pan'){
     var dx=p.x-this._px0;
@@ -839,19 +840,32 @@ NQChart.prototype._crossAt=function(x,y){
   this._dirty=true;
   this._fireCross(this._mkParam(xi,y,li,t));
 };
+/* زومِ عمودیِ امن — مجموعِ حاشیه‌ها هرگز از ۰٫۷۵ نمی‌گذرد تا فضایِ پلات هرگز
+   جمع/وارونه نشود (باگِ واقعی: چرخِ پیاپی روی محور، محورِ قیمت را می‌خواباند) */
+NQChart.prototype._zoomY=function(g){
+  var sc=this._sc.right;
+  var top=clamp(sc.margins.top*g,0.01,0.55), bot=clamp(sc.margins.bottom*g,0.01,0.70);
+  if(top+bot>0.75){ var s=0.75/(top+bot); top*=s; bot*=s; }
+  sc.margins.top=top; sc.margins.bottom=bot; this._dirty=true; };
 NQChart.prototype._wheel=function(e){
   var p=this._pos(e), P=this._plot();
   var dy=e.deltaY;
   if(e.deltaMode===1) dy*=33; else if(e.deltaMode===2) dy*=300;
   if(p.x>P.w){                            /* چرخ روی محورِ قیمت = زومِ عمودی — بالا=داخل */
-    var g=Math.exp(clamp(dy,-600,600)*0.0016);
-    var sc3=this._sc.right;
-    sc3.margins.top=clamp(sc3.margins.top*g,0.01,0.55);
-    sc3.margins.bottom=clamp(sc3.margins.bottom*g,0.01,0.70);
-    this._dirty=true;
+    this._zoomY(Math.exp(clamp(dy,-600,600)*0.0012));
     e.preventDefault(); e.stopPropagation();
     return; }
-  var f=Math.exp(-clamp(dy,-600,600)*0.0016);
+  /* شیفتی یا سوایپِ افقیِ ترک‌پد = پنِ افقی — مانورِ بیشتر با غلتک */
+  var ax=Math.abs(e.deltaX||0), ay=Math.abs(dy);
+  if(e.shiftKey||(ax>ay&&ax>2)){
+    var dxp=e.shiftKey? dy : e.deltaX;
+    if(e.deltaMode===1) dxp*=33; else if(e.deltaMode===2) dxp*=300;
+    this._from-=dxp/this._b;
+    this._clamp(); this._dirty=true; this._needRange=true;
+    e.preventDefault(); e.stopPropagation();
+    return; }
+  /* ctrl+چرخ (ژستِ پینچِ ترک‌پد) = زومِ قوی‌تر */
+  var f=Math.exp(-clamp(dy,-600,600)*(e.ctrlKey?0.0028:0.0016));
   var b2=clamp(this._b*f,MIN_B,MAX_B);
   if(p.x<=P.w){ var li=this._from+p.x/this._b;
     this._b=b2; this._from=li-p.x/b2; }

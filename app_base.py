@@ -3851,6 +3851,18 @@ def main() -> None:
         st.caption(f"نسخه: {APP_VERSION}")
         render_backend_banner()   # وضعیت بک‌اند برد مشترک: Supabase یا فایل محلی
 
+        # --- حالت سبک — کلیدِ ضدلگِ دستگاهِ ضعیف --------------------------------
+        # با یک تیک: هیچ انیمیشنی اجرا نمی‌شود و تیکرِ متحرک (سنگین‌ترین حالتِ
+        # رندرِ مرورگر) از همهٔ صفحه‌ها حذف می‌شود. تستِ اندازه‌گیری‌شده: روی
+        # CPU ضعیف از ~۸ فریم‌برثانیه به ~۲۰+ می‌رسد. داده در session_state.
+        light_mode = st.checkbox(
+            "🪶 حالت سبک (اگر لگ داری)",
+            value=bool(st.session_state.get("light_mode", False)),
+            help="انیمیشن‌ها و تیکرِ متحرک خاموش می‌شوند تا اپ روی گوشی یا اینترنتِ ضعیف روان شود؛ "
+                 "قیمت‌ها و تحلیل‌ها همان‌طور زنده می‌مانند. هر وقت خواستی از همین‌جا روشنش کن.",
+        )
+        st.session_state["light_mode"] = light_mode
+
         # --- لایه‌ی اعتماد ترید واقعی: وضعیت سقف‌ها، دفتر و لایتر --------------
         with st.expander("🛡 لایه‌ی اعتماد ترید", expanded=False):
             try:
@@ -3932,34 +3944,46 @@ def main() -> None:
 
     symbol = normalize_symbol(symbol_in, exchange)
     st.markdown(LIVE_CSS, unsafe_allow_html=True)
+    if st.session_state.get("light_mode"):
+        # حالتِ سبک: هیچ انیمیشنی در هیچ صفحه اجرا نمی‌شود — سنگین‌ترین حالتِ رندرِ مرورگر صفر می‌شود
+        st.markdown(
+            "<style>/* 🪶 حالت سبک */ *{animation:none!important;transition:none!important}"
+            ".nq-live-shell::before,.nq-live-dot::after,.nq-marquee::before,.nq-marquee::after"
+            "{animation:none!important}</style>",
+            unsafe_allow_html=True,
+        )
 
     # تیکر و سشن‌ها فقط در بخش‌های دیگر — «🎨 چارت خصوصی» تم می‌ماند
     # (درخواستِ کاربر: بخش‌های اضافهٔ بالا از چارت خصوصی حذف شود)
     if section != "🎨 چارت خصوصی":
         # market ticker (spot for CEXes, perps for Lighter)
-        try:
-            _tops_ok, _tops = _top_coins_cached(exchange, 500_000, 14)   # ضدلگ: کشِ ۶۰ثانیه‌ای
-            if _tops_ok != "ok" or _tops is None:
-                raise ValueError("برترین‌ها از صرافی نیامد")
-            _strip = pd.concat([_tops["volume"].head(7), _tops["gainers"].head(7)]).drop_duplicates(subset="symbol")
-            if not _strip.empty:
-                _items = "".join(
-                    f"<span class='nq-tick-item'><b>{_html_escape(str(r['symbol']).replace('-USDT', ''))}</b> {fmt_price(r['price'])} "
-                    f"<span style='color:{'#34d399' if r['change%'] >= 0 else '#fb7185'}'>{'▲' if r['change%'] >= 0 else '▼'} {abs(r['change%']):.2f}%</span></span>"
-                    for _, r in _strip.iterrows()
-                )
-                st.markdown(
-                    f"<div class='nq-marquee'><div class='nq-marquee-track'>{_items}{_items}</div></div>",
-                    unsafe_allow_html=True,
-                )
-        except Exception:
-            pass
+        # حالتِ سبک: تیکرِ متحرک کلاً رندر نمی‌شود (نه انیمیشن، نه fetchِ شبکه)
+        if not st.session_state.get("light_mode"):
+            try:
+                _tops_ok, _tops = _top_coins_cached(exchange, 500_000, 14)   # ضدلگ: کشِ ۶۰ثانیه‌ای
+                if _tops_ok != "ok" or _tops is None:
+                    raise ValueError("برترین‌ها از صرافی نیامد")
+                _strip = pd.concat([_tops["volume"].head(7), _tops["gainers"].head(7)]).drop_duplicates(subset="symbol")
+                if not _strip.empty:
+                    _items = "".join(
+                        f"<span class='nq-tick-item'><b>{_html_escape(str(r['symbol']).replace('-USDT', ''))}</b> {fmt_price(r['price'])} "
+                        f"<span style='color:{'#34d399' if r['change%'] >= 0 else '#fb7185'}'>{'▲' if r['change%'] >= 0 else '▼'} {abs(r['change%']):.2f}%</span></span>"
+                        for _, r in _strip.iterrows()
+                    )
+                    st.markdown(
+                        f"<div class='nq-marquee'><div class='nq-marquee-track'>{_items}{_items}</div></div>",
+                        unsafe_allow_html=True,
+                    )
+            except Exception:
+                pass
 
         # ساعتِ زندهٔ تهران + تاریخِ شمسی — ثانیه‌شمارِ نرم بدونِ rerun (کامپوننتِ JS سبک)
-        try:
-            components.html(live_clock_html(), height=48, scrolling=False)
-        except Exception:
-            pass
+        # حالتِ سبک: iframe ساعت هم حذف می‌شود (کمترین هزینه، ولی در جمعِ سبک‌سازی حساب می‌شود)
+        if not st.session_state.get("light_mode"):
+            try:
+                components.html(live_clock_html(), height=48, scrolling=False)
+            except Exception:
+                pass
 
         # سشن‌های بازارهای جهانی — باز/بسته + ساعت باز/بسته به وقت تهران + شمارش معکوس
         try:

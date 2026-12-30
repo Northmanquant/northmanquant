@@ -156,20 +156,28 @@ LIVE_CSS = """
 .nq-dir{font-size:12px;font-weight:900;margin-inline-start:6px}
 .nq-dir.u{color:#34d399} .nq-dir.d{color:#fb7185} .nq-dir.n{color:#475569}
 
-/* ── نوارِ کندل: خزشِ نرم تا بسته‌شدن — در هر rerun از همین‌جا ادامه می‌یابد ── */
-@keyframes nq-crawl { from{width:var(--nq-from,0%)} to{width:100%} }
+/* ── نوارِ کندل: خزشِ نرم تا بسته‌شدن — در هر rerun از همین‌جا ادامه می‌یابد ──
+   ضدلگِ ریشه‌ای: انیمیشنِ width در هر فریم reflow کاملِ DOM می‌دهد (کروم width را
+   روی GPU کامپوزیت نمی‌کند) — روی دستگاهِ ضعیف یعنی لگِ همهٔ صفحه. با scaleX روی
+   GPU می‌رود: از راست (RTL) با origin=100% خز می‌کند؛ ظاهرِ همانِ قبل، بدونِ reflow. */
+@keyframes nq-crawl { from{transform:scaleX(var(--nq-from,0))} to{transform:scaleX(1)} }
 .nq-cbar{height:6px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden}
-.nq-cbar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#34d399);width:var(--nq-from,0%);animation:nq-crawl var(--nq-left,60s) linear forwards}
+.nq-cbar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#34d399);width:100%;transform:scaleX(var(--nq-from,0));transform-origin:100% 50%;will-change:transform;animation:nq-crawl var(--nq-left,60s) linear forwards}
 .nq-cnt{font-family:ui-monospace,monospace;font-size:15px;font-weight:800;color:#cbd5e1;text-align:center}
 
 /* ── میلهٔ کوچکِ نمرهٔ همگرایی ── */
 .nq-sbar{height:5px;border-radius:99px;background:rgba(148,163,184,.16);overflow:hidden;margin-top:3px}
 .nq-sbar>i{display:block;height:100%;border-radius:99px;background:#34d399}
 
-/* ── تیکرِ متحرک: ماسکِ محوِ لبه‌ها (ثابت و بی‌هزینه) + توقف با هاور ── */
+/* ── تیکرِ متحرک: توقف با هاور ──
+   ضدلگِ ریشه‌ای: mask-image روی لایهٔ متحرک یعنی رندرِ مجددِ ناحیهٔ ماسک در «هر فریم»
+   (WebView گوشی/رندرِ نرم‌افزاری = لگِ همهٔ صفحه‌ها). حذفِ ماسک؛ محوِ لبه‌ها با دو
+   کلاهِ گرادیانیِ «ثابت» (::before/::after) — همان ظاهرِ fade، بدونِ هزینهٔ ماسک. */
 @keyframes nq-scroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-.nq-marquee{overflow:hidden;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(2,6,17,.55);padding:6px 0;direction:ltr;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.nq-marquee{position:relative;overflow:hidden;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(2,6,17,.55);padding:6px 0;direction:ltr}
+.nq-marquee::before,.nq-marquee::after{content:"";position:absolute;top:0;bottom:0;width:44px;z-index:2;pointer-events:none}
+.nq-marquee::before{left:0;background:linear-gradient(90deg,rgba(2,6,17,.92),rgba(2,6,17,0))}
+.nq-marquee::after{right:0;background:linear-gradient(270deg,rgba(2,6,17,.92),rgba(2,6,17,0))}
 /* ضدلگ: will-change بومِ تیکر را به لایهٔ GPU می‌برد */
 .nq-marquee-track{display:inline-flex;gap:30px;white-space:nowrap;animation:nq-scroll 72s linear infinite;padding-left:30px;will-change:transform}
 .nq-marquee:hover .nq-marquee-track{animation-play-state:paused}
@@ -699,7 +707,7 @@ def fetch_tick(exchange: str, symbol: str) -> dict | None:
     return None
 
 
-@st.cache_data(ttl=8, show_spinner=False)
+@st.cache_data(ttl=8, show_spinner=False, max_entries=96)
 def _tick_cached(exchange: str, symbol: str) -> dict | None:
     """کشِ ۸ثانیه‌ایِ تیک — ضدِ لگ.
     «زنده» بودن را fragmentِ ۱۵ثانیه‌ای تضمین می‌کند؛ این کش فقط جلوی کوبیدنِ
@@ -1002,7 +1010,7 @@ def _agent_signals(d: pd.DataFrame) -> dict:
     return out
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ — df ورودی خودش ۶۰ثانیه کش است، پس خروجی هم تا کندلِ بعد ثابت می‌ماند
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ — df ورودی خودش ۶۰ثانیه کش است، پس خروجی هم تا کندلِ بعد ثابت می‌ماند
 def compute_agents(d: pd.DataFrame) -> list[dict]:
     """Backtest each agent on the loaded candles and return live card stats."""
     c = d["close"].to_numpy()
@@ -1381,7 +1389,7 @@ def _live_strip_impl(symbol: str, exchange: str, interval: str, dec: int, extra:
     <div>{ex_html}</div>
     <div>
       <div class='nq-cnt'>⏳ {countdown}</div>
-      <div class='nq-cbar' style='--nq-from:{progress}%;--nq-left:{left}s'><i></i></div>
+      <div class='nq-cbar' style='--nq-from:{progress / 100:.4f};--nq-left:{left}s'><i></i></div>
       <div class='nq-l' style='text-align:center;margin-top:2px'>{close_lbl}</div>
     </div>
   </div>
@@ -1689,7 +1697,7 @@ def _fetch_candles_ccxt(exchange: str, symbol: str, interval: str, limit: int) -
     return df
 
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False, max_entries=48)
 def fetch_candles(exchange: str, symbol: str, interval: str, limit: int = 500) -> pd.DataFrame:
     """OHLCV from public exchange APIs — با صفحه‌بندی خودکار تا سقف تاریخچه‌ی صرافی.
     Built-in exchanges use native clients; anything else is fetched through CCXT.
@@ -2076,7 +2084,7 @@ def fetch_top_coins(exchange: str = "KuCoin", min_turnover: float = 1_000_000, l
     }
 
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False, max_entries=6)
 def _top_coins_cached(exchange: str, min_turnover: float, limit: int):
     """کشِ ۶۰ثانیه‌ایِ برترین‌ها — ریشهٔ اصلیِ لگِ «همهٔ صفحه‌ها» بود.
 
@@ -2290,7 +2298,7 @@ def _rsi(close: pd.Series, n: int = 14) -> pd.Series:
     return (100 - 100 / (1 + rs)).fillna(50)
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ
 def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     c, h, l, v = d["close"], d["high"], d["low"], d["volume"]
@@ -2557,7 +2565,7 @@ def detect_bvg_zones(d: pd.DataFrame, zones: list[dict]) -> list[dict]:
     return out
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ
 def fvg_summary(d: pd.DataFrame) -> dict:
     """Active (unfilled) FVG + BVG zones, nearest ones and a Persian one-liner."""
     zones = detect_fvg_zones(d)
@@ -2630,7 +2638,7 @@ def _pivots(d: pd.DataFrame, k: int = 3) -> tuple[list[tuple[int, float]], list[
     return ph, pl
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ
 def market_evidence(d: pd.DataFrame) -> tuple[list[dict], dict]:
     """Collect directional evidence + context (levels, liquidity pools, FVGs)."""
     ev: list[dict] = []
@@ -2942,7 +2950,7 @@ def _clamp(x: float) -> float:
     return float(max(-1.0, min(1.0, x))) if np.isfinite(x) else 0.0
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ
 def confluence(d: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]:
     """Per-bar confluence score (-100..100) + last-bar component table."""
     price = d["close"]
@@ -2989,7 +2997,7 @@ def confluence(d: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]:
     return score.round().astype(float), table
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ
 def signal_events(d: pd.DataFrame, score: pd.Series) -> tuple[pd.DataFrame, dict]:
     """Entry/exit state machine on the confluence score (same thresholds as the main app)."""
     closes = d["close"].to_numpy()
@@ -3028,7 +3036,7 @@ def signal_events(d: pd.DataFrame, score: pd.Series) -> tuple[pd.DataFrame, dict
     return pd.DataFrame(events), state
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ
 def swing_levels(d: pd.DataFrame, k: int = 3) -> pd.DataFrame:
     """Clustered swing support/resistance levels."""
     highs, lows = d["high"].to_numpy(), d["low"].to_numpy()
@@ -3299,7 +3307,7 @@ def _setup_plan_raw(d: pd.DataFrame, levels: pd.DataFrame | None = None) -> dict
                         + " (حداقل ۰.۸ و حداکثر ۲.۵ ATR)"}
 
 
-@st.cache_data(ttl=55, show_spinner=False)  # ضدلگ — walk-forwardِ سنگین فقط وقتی کندلِ تازه رسید دوباره حساب می‌شود
+@st.cache_data(ttl=55, show_spinner=False, max_entries=24)  # ضدلگ — walk-forwardِ سنگین فقط وقتی کندلِ تازه رسید دوباره حساب می‌شود
 def make_plan(d: pd.DataFrame, score: float, levels: pd.DataFrame) -> dict:
     """Kept for compatibility — now delegates to the validated setup engine.
     (`score` is shown as context only; it no longer decides direction.)"""
@@ -4139,7 +4147,7 @@ def main() -> None:
         with oc2:
             opp_minscore = st.slider("حداقل قدرت سیگنال", 20, 70, 35, step=5, key="opp_min")
         with oc3:
-            opp_price_s = st.select_slider("رفرش قیمت (ثانیه)", options=[2, 3, 5, 10], value=3, key="opp_price_s")
+            opp_price_s = st.select_slider("رفرش قیمت (ثانیه)", options=[5, 10, 15, 30], value=5, key="opp_price_s2")
         with oc4:
             opp_rescan_s = st.select_slider("اسکن مجدد تحلیل (ثانیه)", options=[20, 30, 45, 60, 120],
                                             value=30, key="opp_rescan_s")

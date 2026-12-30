@@ -699,6 +699,20 @@ def fetch_tick(exchange: str, symbol: str) -> dict | None:
     return None
 
 
+@st.cache_data(ttl=8, show_spinner=False)
+def _tick_cached(exchange: str, symbol: str) -> dict | None:
+    """کشِ ۸ثانیه‌ایِ تیک — ضدِ لگ.
+    «زنده» بودن را fragmentِ ۱۵ثانیه‌ای تضمین می‌کند؛ این کش فقط جلوی کوبیدنِ
+    شبکه در rerunهای پیاپی (کلیک، سوییچِ بخش، دکمه) را می‌گیرد. مهم‌تر: None/خطا
+    هم ۸ ثانیه کش می‌شود — وگرنه زنجیرهٔ fallbackِ چندثانیه‌ایِ صرافی‌های
+    در دسترس‌نبود (مثلاً Binance از سرورهای آمریکا) در «هر» تعاملِ کاربر تکرار
+    می‌شد و کلِ اپ احساسِ لگ می‌داد."""
+    try:
+        return fetch_tick(exchange, symbol)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _annular_sector(cx: float, cy: float, r1: float, r2: float, a1: float, a2: float) -> str:
     import math as _m
 
@@ -1252,7 +1266,7 @@ def _live_strip_impl(symbol: str, exchange: str, interval: str, dec: int, extra:
     """
     import time as _t
 
-    tick = fetch_tick(exchange, symbol)
+    tick = _tick_cached(exchange, symbol)   # ضدلگ: کشِ ۸ثانیه‌ای — رضایتِ rerunها
     state = st.session_state.get("nq_state") or {}
     score = st.session_state.get("nq_score")
     prev = st.session_state.get("nq_last_price")
@@ -1426,6 +1440,145 @@ def live_clock_html() -> str:
 })();
 </script>
 """
+
+
+# ------------------------------------------------------------------ چارتِ شبانهٔ ۰۰:۴۵
+# درخواستِ کاربر: «از تایم‌فریمِ ۵ دقیقه، ساعتِ 00:45 به مدتِ یک ساعت، عکسِ
+# کندل‌ها و خطی که گفتم بکشد — همان ارزهایی که گفتم (BTC · ETH · BNB · طلا)».
+# خطوط = سقف/کفِ کندلِ 00:45 (همان دو خطِ صافِ روتینِ شبانه)، کندل‌ها = واقعی.
+
+NIGHT_CHART_SYMBOLS = [("BTC", "🪙 BTC"), ("ETH", "Ξ ETH"), ("BNB", "🔶 BNB"), ("PAXG", "🥇 طلا (PAXG)")]
+
+
+@st.cache_data(ttl=180, show_spinner=False)
+def _night_candles_cached(base: str, day_key: str) -> list:
+    """کندل‌های 5m پنجرهٔ 00:45→01:45 ایران — کشِ ۳دقیقه‌ای؛ دادهٔ واقعیِ Binance.
+    پنجرهٔ کامل‌شده در کشِ خودش می‌ماند و شبکه را درگیر نمی‌کند."""
+    from core import night_range as _nr  # noqa: PLC0415 — ایمپورتِ سبکِ محلی
+    from datetime import datetime as _dtm  # noqa: PLC0415
+    day_ir = _dtm.strptime(day_key, "%Y-%m-%d").replace(tzinfo=_nr.IRAN)
+    try:
+        return _nr.fetch_window_candles(base, day_ir, hours=1.0)
+    except Exception:  # noqa: BLE001 — شبکهٔ خراب = خالی؛ صادقانه
+        return []
+
+
+def night_candles_svg(candles: list, breakout: dict | None = None,
+                      *, width: int = 780, height: int = 300) -> str:
+    """کندل‌استیکِ SVGِ پنجرهٔ شبانه + دو خطِ صافِ سقف/کفِ کندلِ 00:45 — خالص و بی‌JS.
+
+    · خطوط از بازشدنِ کندلِ 00:45 تا پایانِ پنجرهٔ یک‌ساعته کشیده می‌شوند
+      (همان «خطی که باید کشیده شود») — سبز = سقف، قرمز = کف.
+    · کل خط با st.markdown رندر می‌شود: بدونِ iframe، بدونِ شبکه — ضدِ لگ.
+    · نقطهٔ شکست: اولین «کلوزِ» بیرون از بازه (همان قاعدهٔ روتینِ شبانه)."""
+    if not candles:
+        return ""
+    mL, mR, mT, mB = 10, 78, 16, 30
+    pw, ph = width - mL - mR, height - mT - mB
+    t0 = float(candles[0]["t"])
+    t_end = t0 + 3600_000                     # پنجرهٔ ثابتِ یک‌ساعته حتی اگر کندل کمتر است
+    hi = max(float(c["h"]) for c in candles)
+    lo = min(float(c["l"]) for c in candles)
+    if breakout:
+        hi = max(hi, float(breakout["px"]))
+        lo = min(lo, float(breakout["px"]))
+    pad = max((hi - lo) * 0.10, 1e-9)
+    y_min, y_max = lo - pad, hi + pad
+
+    def X(t: float) -> float:
+        return mL + (t - t0) / (t_end - t0) * pw
+
+    def Y(p: float) -> float:
+        return mT + (y_max - p) / (y_max - y_min) * ph
+
+    slot = pw / 12.0
+    bw = max(3.0, slot * 0.62)
+    parts: list[str] = []
+    # شبکهٔ افقیِ لطیف
+    for gp in (0.25, 0.5, 0.75):
+        gy = mT + ph * gp
+        parts.append(f"<line x1='{mL}' x2='{mL + pw:.0f}' y1='{gy:.1f}' y2='{gy:.1f}' "
+                     f"stroke='rgba(148,163,184,.10)' stroke-width='1'/>")
+    # دو خطِ صافِ درخواستی — سقف/کفِ کندلِ 00:45 تا پایانِ پنجره
+    c0 = candles[0]
+    h0, l0 = float(c0["h"]), float(c0["l"])
+    parts.append(f"<line x1='{X(t0):.1f}' x2='{X(t_end):.1f}' y1='{Y(h0):.1f}' y2='{Y(h0):.1f}' "
+                 f"stroke='#34d399' stroke-width='1.3' stroke-dasharray='6 4' opacity='.9'/>")
+    parts.append(f"<line x1='{X(t0):.1f}' x2='{X(t_end):.1f}' y1='{Y(l0):.1f}' y2='{Y(l0):.1f}' "
+                 f"stroke='#fb7185' stroke-width='1.3' stroke-dasharray='6 4' opacity='.9'/>")
+    parts.append(f"<text x='{X(t_end) + 5:.1f}' y='{Y(h0) + 4:.1f}' fill='#34d399' font-size='10.5'>high {h0:g}</text>")
+    parts.append(f"<text x='{X(t_end) + 5:.1f}' y='{Y(l0) + 4:.1f}' fill='#fb7185' font-size='10.5'>low {l0:g}</text>")
+    # کندل‌ها — بدنه + فتیله، سبز/قرمز
+    for c in candles:
+        up = float(c["c"]) >= float(c["o"])
+        col = "#34d399" if up else "#fb7185"
+        xc = X(float(c["t"])) + slot / 2.0
+        yh, yl = Y(float(c["h"])), Y(float(c["l"]))
+        yo, yc = Y(float(c["o"])), Y(float(c["c"]))
+        top, bh = min(yo, yc), max(abs(yo - yc), 1.2)
+        parts.append(f"<line x1='{xc:.1f}' x2='{xc:.1f}' y1='{yh:.1f}' y2='{yl:.1f}' "
+                     f"stroke='{col}' stroke-width='1'/>")
+        parts.append(f"<rect x='{xc - bw / 2:.1f}' y='{top:.1f}' width='{bw:.1f}' height='{bh:.1f}' "
+                     f"rx='1' fill='{col}' fill-opacity='.92'/>")
+    # نقطهٔ شکست + برچسب
+    if breakout:
+        col = "#34d399" if breakout["dir"] == "up" else "#fb7185"
+        bx, by = X(float(breakout["t"])), Y(float(breakout["px"]))
+        arrow = "▲" if breakout["dir"] == "up" else "▼"
+        parts.append(f"<circle cx='{bx:.1f}' cy='{by:.1f}' r='4.5' fill='{col}' stroke='#0b1220' stroke-width='1.5'/>")
+        parts.append(f"<text x='{bx:.1f}' y='{by - 10:.1f}' fill='{col}' font-size='11' "
+                     f"font-weight='700' text-anchor='middle'>{arrow} breakout</text>")
+    # محورِ زمان به وقتِ تهران — 00:45 · 01:00 · 01:15 · 01:30 · 01:45
+    from datetime import datetime as _dtm  # noqa: PLC0415
+    from core import night_range as _nr  # noqa: PLC0415
+    for k in (0, 3, 6, 9, 12):
+        tt = t0 + k * 300_000
+        if tt > t_end:
+            break
+        lbl = _dtm.fromtimestamp(tt / 1000, _nr.IRAN).strftime("%H:%M")
+        gx = X(tt)
+        # برچسبِ اول/آخر لبه‌ها را نمی‌بُرند (anchor داخلِ کادر می‌ماند)
+        anchor = "start" if k == 0 else ("end" if k == 12 else "middle")
+        parts.append(f"<line x1='{gx:.1f}' x2='{gx:.1f}' y1='{mT + ph:.1f}' y2='{mT + ph + 4:.1f}' "
+                     f"stroke='rgba(148,163,184,.4)'/>")
+        parts.append(f"<text x='{gx:.1f}' y='{height - 12:.1f}' fill='#8fa3bd' font-size='10.5' "
+                     f"text-anchor='{anchor}'>{lbl}</text>")
+    return (f"<div dir='ltr' style='background:rgba(2,6,17,.55);border:1px solid rgba(148,163,184,.22);"
+            f"border-radius:14px;padding:6px 2px'>"
+            f"<svg viewBox='0 0 {width} {height}' width='100%' height='auto' role='img'>"
+            + "".join(parts) + "</svg></div>")
+
+
+def _night_chart_tab(base: str, day_key: str) -> None:
+    """محتوای یک تبِ چارتِ شبانه: متریک‌ها + SVG + کپشنِ صادقانه."""
+    from core import night_range as _nr  # noqa: PLC0415
+    from datetime import datetime as _dtm  # noqa: PLC0415
+    candles = _night_candles_cached(base, day_key)
+    if not candles:
+        st.warning(f"🕯 کندل‌های شبِ {day_key} برای {base} از صرافی نیامد — شبکه یا نماد؛ "
+                   "هیچ عددی ساختگی نشان نمی‌دهیم.")
+        return
+    c0 = candles[0]
+    hi, lo = float(c0["h"]), float(c0["l"])
+    closes = [[float(c["t"]), float(c["c"])] for c in candles[1:]]
+    bo = _nr.detect_breakout({"h": hi, "l": lo}, closes)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("خطِ سقف", fmt_price(hi))
+    m2.metric("خطِ کف", fmt_price(lo))
+    m3.metric("کندل‌ها", f"{len(candles)} / ۱۲")
+    if bo:
+        bt = _dtm.fromtimestamp(bo["t"] / 1000, _nr.IRAN).strftime("%H:%M")
+        m4.metric("شکست", "🚀 بالا" if bo["dir"] == "up" else "⤵️ پایین",
+                  delta=f"{bt} تهران · کلوز {fmt_price(bo['px'])}", delta_color="off")
+    else:
+        m4.metric("شکست", "⚖️ بدونِ شکست" if len(candles) >= 12 else "⏳ در جریان")
+    st.markdown(night_candles_svg(candles, breakout=bo), unsafe_allow_html=True)
+    t0h = _dtm.fromtimestamp(float(c0["t"]) / 1000, _nr.IRAN).strftime("%H:%M")
+    if len(candles) >= 12:
+        st.caption(f"پنجرهٔ {t0h} → +۱ ساعت کامل · خطوط = سقف/کفِ کندلِ اول · "
+                   "تماسِ با خط شکست نیست؛ کلوزِ بیرون از بازه حکم می‌دهد.")
+    else:
+        st.caption(f"پنجرهٔ {t0h} → +۱ ساعت هنوز کامل نشده — تا کندلِ ۱۲ام صبور باش")
 
 
 # ------------------------------------------------------------------ symbols
@@ -1921,6 +2074,21 @@ def fetch_top_coins(exchange: str = "KuCoin", min_turnover: float = 1_000_000, l
         "losers": df.sort_values("change%").head(limit).reset_index(drop=True),
         "volume": df.sort_values("turnoverM$", ascending=False).head(limit).reset_index(drop=True),
     }
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _top_coins_cached(exchange: str, min_turnover: float, limit: int):
+    """کشِ ۶۰ثانیه‌ایِ برترین‌ها — ریشهٔ اصلیِ لگِ «همهٔ صفحه‌ها» بود.
+
+    نوارِ متحرکِ بالای اپ در هر rerun (هر کلیک، هر سوییچِ بخش، هر اسلایدر)
+    تیکرِ چند‌مگابایتیِ صرافی را با timeoutِ ۲۵ثانیه + دو تلاشِ مجدد می‌کوبید؛
+    روی شبکه‌های محدود/سرورهای بلاک‌شده یعنی چند‌ثانیه مکث در «هر» تعامل.
+    حالا: یک fetch در دقیقه؛ حتی خطا هم ۶۰ ثانیه کش می‌شود تا rerunها بلافاصله
+    رد شوند و شبکه فقط یک‌بار امتحان شود."""
+    try:
+        return "ok", fetch_top_coins(exchange, min_turnover, limit)
+    except Exception:  # noqa: BLE001 — خطا هم کش می‌شود؛ یک دقیقه بعد دوباره
+        return "err", None
 
 
 BULLISH = ["surge", "rally", "soar", "bullish", "record", "adoption", "gain", "jump", "inflow", "approved",
@@ -3249,7 +3417,7 @@ def fetch_ticks_many(exchange: str, symbols: list[str]) -> dict:
     """Live prices for many symbols at once (parallel, uncached)."""
     def _one(sym):
         try:
-            t = fetch_tick(exchange, sym)
+            t = _tick_cached(exchange, sym)   # ضدلگ: کشِ مشترکِ ۸ثانیه‌ای
             return sym, (float(t["price"]) if t and t.get("price") else None)
         except Exception:  # noqa: BLE001
             return sym, None
@@ -3667,7 +3835,7 @@ def main() -> None:
 
     # «ثبت تحلیل شخصی» + «تصویر تحلیل» + «تحلیل‌های کاربران» → one combined section (tabs)
     ANALYSES_SECTION = "🧑‍💻 تحلیل‌ها (ثبت · تصویر · کاربران)"
-    SECTIONS = ["📊 تحلیل زنده", "💎 فرصت‌های سودده", ANALYSES_SECTION,
+    SECTIONS = ["📊 تحلیل زنده", "🌙 شبانهٔ ۰۰:۴۵", "💎 فرصت‌های سودده", ANALYSES_SECTION,
                 "🏆 برترین‌ها", "📰 اخبار", "📚 منابع داده", "🎨 چارت خصوصی"]
 
     with st.sidebar:
@@ -3762,7 +3930,9 @@ def main() -> None:
     if section != "🎨 چارت خصوصی":
         # market ticker (spot for CEXes, perps for Lighter)
         try:
-            _tops = fetch_top_coins(exchange, 500_000, 14)
+            _tops_ok, _tops = _top_coins_cached(exchange, 500_000, 14)   # ضدلگ: کشِ ۶۰ثانیه‌ای
+            if _tops_ok != "ok" or _tops is None:
+                raise ValueError("برترین‌ها از صرافی نیامد")
             _strip = pd.concat([_tops["volume"].head(7), _tops["gainers"].head(7)]).drop_duplicates(subset="symbol")
             if not _strip.empty:
                 _items = "".join(
@@ -4518,6 +4688,37 @@ def main() -> None:
             )
         except Exception as _cs_e:  # noqa: BLE001
             st.warning("چارت برای این نماد/صرافی ساخته نشد: " + str(_cs_e)[:180])
+
+    if section == "🌙 شبانهٔ ۰۰:۴۵":
+        # ============================================ چارتِ روتینِ شبانه =====
+        # درخواستِ کاربر: کندل‌های ۵دقیقه‌ای از 00:45 به مدتِ یک ساعت + دو خطِ
+        # سقف/کف — برای همان چهار ارزِ روتین (BTC · ETH · BNB · طلا).
+        st.subheader("🌙 شبانهٔ ۰۰:۴۵ — کندل‌های ۵دقیقه‌ای و خطوطِ سقف/کف")
+        st.caption("کندلِ ۵دقیقه‌ایِ ساعتِ 00:45 ایران و دو خطِ سقف/کفِ همان کندل تا یک ساعت بعد — "
+                   "همان چهار ارزِ روتین: BTC · ETH · BNB · طلا (PAXG به‌جای اونسِ طلای کریپتویی). "
+                   "دادهٔ واقعیِ صرافی؛ اگر نیامد صادقانه می‌گوییم.")
+        from core import night_range as _nrn  # noqa: PLC0415
+        from datetime import timedelta as _td  # noqa: PLC0415
+        _now_ir = _nrn.ir_now()
+        _today_open = _now_ir.replace(hour=0, minute=45, second=0, microsecond=0)
+        _base_day = _now_ir if _now_ir >= _today_open else _now_ir - _td(days=1)
+        _days = [(_base_day - _td(days=k)).strftime("%Y-%m-%d") for k in range(3)]
+        day_key = st.selectbox("شبِ موردنما", _days,
+                               format_func=lambda d: ("امشب — " + d) if d == _days[0] else d)
+        _ntabs = st.tabs([_lbl for _, _lbl in NIGHT_CHART_SYMBOLS])
+        for _tab, (_b, _l) in zip(_ntabs, NIGHT_CHART_SYMBOLS):
+            with _tab:
+                _night_chart_tab(_b, day_key)
+        # وضعیتِ ثبت‌شدهٔ روتینِ شبانه (فایلِ خطِ لوله) — پیوندِ چارت با دفتر
+        try:
+            _st8 = _nrn.load_status()
+            if _st8.get("date") == day_key:
+                _bo8 = _st8.get("breakout") or {}
+                st.info(f"🧾 وضعیتِ ثبت‌شدهٔ روتین برای {_st8.get('symbol', '—')}: "
+                        f"{_st8.get('status', '—')}"
+                        + (f" · شکست @ {float(_bo8['px']):g}" if _bo8.get("px") else ""))
+        except Exception:  # noqa: BLE001
+            pass
 
 
 if __name__ == "__main__":

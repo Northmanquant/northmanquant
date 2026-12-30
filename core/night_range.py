@@ -134,6 +134,23 @@ def fetch_closes(base: str, day_ir: datetime, *,
     return out
 
 
+def fetch_window_candles(base: str, day_ir: datetime, hours: float = 1.0, *,
+                         _fetch: Fetch = None) -> List[Dict[str, Any]]:
+    """کندل‌های 5m از کندلِ 00:45 به مدتِ `hours` ساعت — [{t,o,h,l,c}, …] واقعی.
+    برای چارتِ شبانهٔ اپ (کندل‌ها + دو خطِ سقف/کفِ کندلِ اول). خالی = داده نیامد
+    (صادقانه؛ هیچ عددی ساختگی نمی‌شود)."""
+    start = candle_open_ms(day_ir)
+    end = start + int(hours * 3600_000)
+    out: List[Dict[str, Any]] = []
+    for k in _klines(base, start, end - 1, _fetch=_fetch):
+        t = int(k[0])
+        if start <= t < end:
+            out.append({"t": t, "o": float(k[1]), "h": float(k[2]),
+                        "l": float(k[3]), "c": float(k[4])})
+    out.sort(key=lambda x: x["t"])
+    return out
+
+
 def detect_breakout(candle: Dict[str, Any], closes: List[List[float]]) -> Optional[Dict[str, Any]]:
     """اولین کلوزِ بیرون از بازه = جهتِ حرکت؛ تماسِ خط حکم نمی‌دهد، کلوز حکم می‌دهد."""
     if not candle:

@@ -1,0 +1,511 @@
+{
+ "version": 1,
+ "windows": {
+  "2026-12-30": {
+   "entered": true,
+   "enter_sent": true,
+   "enter_at": "2026-12-30T01:52:05Z",
+   "measurement": {
+    "BTC": {
+     "n": 13,
+     "greens": 10,
+     "reds": 3,
+     "move": 0.381,
+     "direction": "up",
+     "biggest": {
+      "dir": "up",
+      "pct": 0.189
+     },
+     "avg_body": 0.029,
+     "range": 0.565,
+     "open": 48045.14,
+     "close": 48228.16
+    },
+    "ETH": {
+     "n": 13,
+     "greens": 9,
+     "reds": 4,
+     "move": 0.335,
+     "direction": "up",
+     "biggest": {
+      "dir": "up",
+      "pct": 0.181
+     },
+     "avg_body": 0.026,
+     "range": 0.52,
+     "open": 1537.26,
+     "close": 1542.41
+    },
+    "BNB": {
+     "n": 13,
+     "greens": 7,
+     "reds": 4,
+     "move": 0.153,
+     "direction": "up",
+     "biggest": {
+      "dir": "down",
+      "pct": 0.174
+     },
+     "avg_body": 0.012,
+     "range": 0.48,
+     "open": 458.3,
+     "close": 459.0
+    },
+    "GOLD": {
+     "n": 9,
+     "greens": 6,
+     "reds": 2,
+     "move": 0.073,
+     "direction": "up",
+     "biggest": {
+      "dir": "down",
+      "pct": 0.056
+     },
+     "avg_body": 0.009,
+     "range": 0.146,
+     "open": 3553.60009765625,
+     "close": 3556.199951171875
+    }
+   },
+   "sources": {
+    "BTC": "Binance",
+    "ETH": "Binance",
+    "BNB": "Binance",
+    "GOLD": "یاهو · GC=F"
+   },
+   "entries": [
+    {
+     "agent": "روند EMA50",
+     "agent_en": "TREND RIDER",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "EMA5 روی EMA10 (0.09٪)",
+     "kind": "agent"
+    },
+    {
+     "agent": "مومنتوم",
+     "agent_en": "MOMENTUM",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "مجموعِ بدنهٔ ۶ کندلِ آخر +0.39٪",
+     "kind": "agent"
+    },
+    {
+     "agent": "بازگشت به میانگین",
+     "agent_en": "MEAN REV",
+     "symbol": "BTC",
+     "dir": "short",
+     "entry": 48228.16,
+     "why": "قیمت 2.0σ بالای میانگینِ پنجره — بازگشت",
+     "kind": "agent"
+    },
+    {
+     "agent": "شکست کانال",
+     "agent_en": "BREAKOUT",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "کلوز بالای سقفِ ۸ کندلِ اول (48120.4)",
+     "kind": "agent"
+    },
+    {
+     "agent": "سوپرترند",
+     "agent_en": "SUPERTREND",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "شیبِ روندِ پنجره +0.036٪/کندل",
+     "kind": "agent"
+    },
+    {
+     "agent": "جریان پول",
+     "agent_en": "FLOW",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "جریانِ پولِ وزن‌دار +0.18",
+     "kind": "agent"
+    },
+    {
+     "agent": "FVG",
+     "agent_en": "FVG HUNTER",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "گپِ صعودیِ FVG باز و زیرِ قیمت",
+     "kind": "agent"
+    },
+    {
+     "agent": "BVG",
+     "agent_en": "BVG / BPR",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "چرخشِ قیمت از نیمهٔ پایینِ پنجره به سقف",
+     "kind": "agent"
+    },
+    {
+     "agent": "روند EMA50",
+     "agent_en": "TREND RIDER",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "EMA5 روی EMA10 (0.07٪)",
+     "kind": "agent"
+    },
+    {
+     "agent": "مومنتوم",
+     "agent_en": "MOMENTUM",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "مجموعِ بدنهٔ ۶ کندلِ آخر +0.27٪",
+     "kind": "agent"
+    },
+    {
+     "agent": "بازگشت به میانگین",
+     "agent_en": "MEAN REV",
+     "symbol": "ETH",
+     "dir": "short",
+     "entry": 1542.41,
+     "why": "قیمت 1.9σ بالای میانگینِ پنجره — بازگشت",
+     "kind": "agent"
+    },
+    {
+     "agent": "شکست کانال",
+     "agent_en": "BREAKOUT",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "کلوز بالای سقفِ ۸ کندلِ اول (1540.91)",
+     "kind": "agent"
+    },
+    {
+     "agent": "سوپرترند",
+     "agent_en": "SUPERTREND",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "شیبِ روندِ پنجره +0.029٪/کندل",
+     "kind": "agent"
+    },
+    {
+     "agent": "جریان پول",
+     "agent_en": "FLOW",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "جریانِ پولِ وزن‌دار +0.14",
+     "kind": "agent"
+    },
+    {
+     "agent": "FVG",
+     "agent_en": "FVG HUNTER",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "گپِ صعودیِ FVG باز و زیرِ قیمت",
+     "kind": "agent"
+    },
+    {
+     "agent": "BVG",
+     "agent_en": "BVG / BPR",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "چرخشِ قیمت از نیمهٔ پایینِ پنجره به سقف",
+     "kind": "agent"
+    },
+    {
+     "agent": "روند EMA50",
+     "agent_en": "TREND RIDER",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "EMA5 روی EMA10 (0.06٪)",
+     "kind": "agent"
+    },
+    {
+     "agent": "مومنتوم",
+     "agent_en": "MOMENTUM",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "مجموعِ بدنهٔ ۶ کندلِ آخر +0.26٪",
+     "kind": "agent"
+    },
+    {
+     "agent": "بازگشت به میانگین",
+     "agent_en": "MEAN REV",
+     "symbol": "BNB",
+     "dir": "short",
+     "entry": 459.0,
+     "why": "قیمت 1.9σ بالای میانگینِ پنجره — بازگشت",
+     "kind": "agent"
+    },
+    {
+     "agent": "شکست کانال",
+     "agent_en": "BREAKOUT",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "کلوز بالای سقفِ ۸ کندلِ اول (458.4)",
+     "kind": "agent"
+    },
+    {
+     "agent": "سوپرترند",
+     "agent_en": "SUPERTREND",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "شیبِ روندِ پنجره +0.022٪/کندل",
+     "kind": "agent"
+    },
+    {
+     "agent": "جریان پول",
+     "agent_en": "FLOW",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "جریانِ پولِ وزن‌دار +0.10",
+     "kind": "agent"
+    },
+    {
+     "agent": "FVG",
+     "agent_en": "FVG HUNTER",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "گپِ صعودیِ FVG باز و زیرِ قیمت",
+     "kind": "agent"
+    },
+    {
+     "agent": "BVG",
+     "agent_en": "BVG / BPR",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "چرخشِ قیمت از نیمهٔ پایینِ پنجره به سقف",
+     "kind": "agent"
+    },
+    {
+     "agent": "جریان پول",
+     "agent_en": "FLOW",
+     "symbol": "GOLD",
+     "dir": "long",
+     "entry": 3556.199951171875,
+     "why": "جریانِ پولِ وزن‌دار +0.25",
+     "kind": "agent"
+    },
+    {
+     "agent": "FVG",
+     "agent_en": "FVG HUNTER",
+     "symbol": "GOLD",
+     "dir": "long",
+     "entry": 3556.199951171875,
+     "why": "گپِ صعودیِ FVG باز و زیرِ قیمت",
+     "kind": "agent"
+    },
+    {
+     "agent": "سرپرست اجماع",
+     "agent_en": "CONSENSUS",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "88٪ِ وزنِ رأی‌ها با اکثریت هم‌جهت است — کارنامهٔ سودده‌ها سنگین‌تر",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست مخالف‌خوان",
+     "agent_en": "CONTRARIAN",
+     "symbol": "BTC",
+     "dir": "short",
+     "entry": 48228.16,
+     "why": "اکثریتِ 7 از 8 قاطع نیست — خلافِ جریانِ جمع رأی می‌دهم",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست ریسک",
+     "agent_en": "RISK GUARD",
+     "symbol": "BTC",
+     "dir": "long",
+     "entry": 48228.16,
+     "why": "حرکتِ سالمِ 0.38٪ (دامنهٔ 0.56٪) — هم‌جهت با اکثریت، با گاردِ ریسک",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست اجماع",
+     "agent_en": "CONSENSUS",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "88٪ِ وزنِ رأی‌ها با اکثریت هم‌جهت است — کارنامهٔ سودده‌ها سنگین‌تر",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست مخالف‌خوان",
+     "agent_en": "CONTRARIAN",
+     "symbol": "ETH",
+     "dir": "short",
+     "entry": 1542.41,
+     "why": "اکثریتِ 7 از 8 قاطع نیست — خلافِ جریانِ جمع رأی می‌دهم",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست ریسک",
+     "agent_en": "RISK GUARD",
+     "symbol": "ETH",
+     "dir": "long",
+     "entry": 1542.41,
+     "why": "حرکتِ سالمِ 0.34٪ (دامنهٔ 0.52٪) — هم‌جهت با اکثریت، با گاردِ ریسک",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست اجماع",
+     "agent_en": "CONSENSUS",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "88٪ِ وزنِ رأی‌ها با اکثریت هم‌جهت است — کارنامهٔ سودده‌ها سنگین‌تر",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست مخالف‌خوان",
+     "agent_en": "CONTRARIAN",
+     "symbol": "BNB",
+     "dir": "short",
+     "entry": 459.0,
+     "why": "اکثریتِ 7 از 8 قاطع نیست — خلافِ جریانِ جمع رأی می‌دهم",
+     "kind": "supervisor"
+    },
+    {
+     "agent": "سرپرست ریسک",
+     "agent_en": "RISK GUARD",
+     "symbol": "BNB",
+     "dir": "long",
+     "entry": 459.0,
+     "why": "حرکتِ سالمِ 0.15٪ (دامنهٔ 0.48٪) — هم‌جهت با اکثریت، با گاردِ ریسک",
+     "kind": "supervisor"
+    }
+   ],
+   "votes": {
+    "BTC": [
+     [
+      "روند EMA50",
+      1
+     ],
+     [
+      "مومنتوم",
+      1
+     ],
+     [
+      "بازگشت به میانگین",
+      -1
+     ],
+     [
+      "شکست کانال",
+      1
+     ],
+     [
+      "سوپرترند",
+      1
+     ],
+     [
+      "جریان پول",
+      1
+     ],
+     [
+      "FVG",
+      1
+     ],
+     [
+      "BVG",
+      1
+     ]
+    ],
+    "ETH": [
+     [
+      "روند EMA50",
+      1
+     ],
+     [
+      "مومنتوم",
+      1
+     ],
+     [
+      "بازگشت به میانگین",
+      -1
+     ],
+     [
+      "شکست کانال",
+      1
+     ],
+     [
+      "سوپرترند",
+      1
+     ],
+     [
+      "جریان پول",
+      1
+     ],
+     [
+      "FVG",
+      1
+     ],
+     [
+      "BVG",
+      1
+     ]
+    ],
+    "BNB": [
+     [
+      "روند EMA50",
+      1
+     ],
+     [
+      "مومنتوم",
+      1
+     ],
+     [
+      "بازگشت به میانگین",
+      -1
+     ],
+     [
+      "شکست کانال",
+      1
+     ],
+     [
+      "سوپرترند",
+      1
+     ],
+     [
+      "جریان پول",
+      1
+     ],
+     [
+      "FVG",
+      1
+     ],
+     [
+      "BVG",
+      1
+     ]
+    ],
+    "GOLD": [
+     [
+      "جریان پول",
+      1
+     ],
+     [
+      "FVG",
+      1
+     ]
+    ]
+   }
+  }
+ },
+ "results": {},
+ "cumulative": {}
+}

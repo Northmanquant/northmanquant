@@ -1,33 +1,41 @@
 {
  "seed": 407.07,
  "balance": 407.07,
- "position": null,
+ "position": {
+  "base": "BTC",
+  "qty": 0.0006406187911383193,
+  "entry": 50834.6,
+  "stop": 46767.832,
+  "peak": 50834.6,
+  "trail_on": false,
+  "opened_ts": "2026-12-31T01:42:24Z"
+ },
  "closed": [],
  "counters": {
   "scans": 0,
-  "seen": 176,
+  "seen": 212,
   "killed": 6,
-  "scored": 6,
-  "entries": 0,
+  "scored": 7,
+  "entries": 1,
   "stops": 0
  },
  "started_ts": "2026-12-26T17:12:51Z",
  "last_flow": [
   {
-   "base": "FRAX",
-   "note": "-31.7% 24h · $10M"
+   "base": "RED",
+   "note": "+43.5% 24h · $30M"
   },
   {
-   "base": "BANANA",
-   "note": "+28.0% 24h · $13M"
+   "base": "ENJ",
+   "note": "+39.3% 24h · $13M"
   },
   {
-   "base": "EDEN",
-   "note": "+18.5% 24h · $11M"
+   "base": "STRK",
+   "note": "+24.7% 24h · $58M"
   },
   {
-   "base": "HOME",
-   "note": "+17.7% 24h · $43M"
+   "base": "DASH",
+   "note": "+20.7% 24h · $13M"
   }
  ],
  "last_report": {
@@ -41,43 +49,43 @@
    },
    {
     "text": "نقدشوندگی ≥ $10M",
-    "note": "$838.8M",
+    "note": "$1,286.6M",
     "state": "ok",
     "w": "+18"
    },
    {
     "text": "بازارِ فعال (تعداد معامله)",
-    "note": "2,880,098",
+    "note": "4,549,853",
     "state": "ok",
     "w": "+18"
    },
    {
     "text": "نوسانِ سالم (|۲۴ساعته| ≤ ۱۵٪)",
-    "note": "-1.6%",
+    "note": "+5.3%",
     "state": "ok",
     "w": "+18"
    },
    {
     "text": "فاصله از سقفِ ۲۴ساعته ≤ ۸٪",
-    "note": "2.2٪",
+    "note": "1.7٪",
     "state": "ok",
     "w": "+18"
    },
    {
     "text": "حجم در برابر میانگینِ ۳۰روزه ≥ 0.7",
-    "note": "0.48×",
-    "state": "fail",
+    "note": "0.74×",
+    "state": "ok",
     "w": "+18"
    },
    {
     "text": "RSI(14) در [28، 82]",
-    "note": "46",
+    "note": "74",
     "state": "ok",
     "w": "+18"
    },
    {
     "text": "جدایی از SMA20(1h) ≤ ±۱۰٪",
-    "note": "-0.1٪",
+    "note": "+3.7٪",
     "state": "ok",
     "w": "+18"
    }
@@ -86,15 +94,15 @@
    "components": [
     [
      "momentum",
-     40.72048310820337
+     84.3306353076353
     ],
     [
      "unique buyers",
-     38.62135558197086
+     53.3848642896894
     ],
     [
      "body/bull ratio",
-     47.91666666666667
+     45.83333333333333
     ],
     [
      "OBV flow",
@@ -102,14 +110,14 @@
     ],
     [
      "liquidity rank",
-     97.14285714285714
+     97.22222222222221
     ],
     [
      "smart follow-through",
-     60.0
+     50.0
     ]
    ],
-   "total": 64.1
+   "total": 71.8
   }
  }
 }
